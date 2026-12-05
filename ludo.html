@@ -1,0 +1,918 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Ludo</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+  :root{
+    --bg: var(--tg-theme-bg-color, #f4f1ea);
+    --surface: var(--tg-theme-secondary-bg-color, #ffffff);
+    --text: var(--tg-theme-text-color, #1c1a17);
+    --hint: var(--tg-theme-hint-color, #8a8378);
+    --button: var(--tg-theme-button-color, #b3402a);
+    --button-text: var(--tg-theme-button-text-color, #ffffff);
+    --red:#d93a2b; --red-dark:#a8261a; --red-soft:#fbe3df;
+    --yellow:#e9a319; --yellow-dark:#9c6a05; --yellow-soft:#fdf0d3;
+    --green:#3d9e57; --blue:#2f6fb4;
+    --line: rgba(60,50,30,.16);
+    --card-shadow: 0 2px 10px rgba(40,30,10,.10), 0 10px 30px rgba(40,30,10,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg: var(--tg-theme-bg-color, #171512);
+      --surface: var(--tg-theme-secondary-bg-color, #232019);
+      --text: var(--tg-theme-text-color, #f2ede3);
+      --hint: var(--tg-theme-hint-color, #a39a89);
+      --line: rgba(240,230,210,.16);
+      --red-soft:#3d1d18; --yellow-soft:#3a2d10;
+      --card-shadow: 0 2px 10px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:var(--bg); color:var(--text);
+    font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+    min-height:100vh; min-height:100dvh;
+  }
+  button, [role="button"], input{ min-height:2.75rem; }
+  button{ font:inherit; cursor:pointer; }
+  .wrap{ max-width:520px; margin:0 auto; padding:14px 14px 28px; }
+
+  /* ---------- Home screen ---------- */
+  .hero{ text-align:center; padding:26px 8px 6px; }
+  .hero-dice{ font-size:0; margin-bottom:10px; }
+  .hero-dice span{
+    display:inline-block; width:34px; height:34px; border-radius:9px; margin:0 4px;
+    vertical-align:middle; box-shadow:0 3px 8px rgba(0,0,0,.18);
+  }
+  .hero-dice .d-red{ background:var(--red); transform:rotate(-8deg); }
+  .hero-dice .d-yel{ background:var(--yellow); transform:rotate(7deg); }
+  .hero h1{
+    margin:0; font-family: Georgia, "Times New Roman", serif;
+    font-size:44px; letter-spacing:.14em; font-weight:700; text-transform:uppercase;
+  }
+  .hero p{ margin:8px auto 0; max-width:340px; color:var(--hint); font-size:15px; line-height:1.45; }
+  .hello{ text-align:center; margin-top:10px; font-size:14px; color:var(--hint); }
+  .hello strong{ color:var(--text); }
+
+  .card{
+    background:var(--surface); border:1px solid var(--line); border-radius:14px;
+    box-shadow:var(--card-shadow); padding:18px; margin-top:16px;
+  }
+  .card h2{ margin:0 0 4px; font-size:17px; font-weight:700; }
+  .card p.sub{ margin:0 0 14px; font-size:13.5px; color:var(--hint); line-height:1.45; }
+  .btn{
+    display:block; width:100%; border:none; border-radius:10px; padding:13px 16px;
+    font-size:16px; font-weight:700; background:var(--button); color:var(--button-text);
+  }
+  .btn:active{ transform:scale(.985); }
+  .btn.secondary{
+    background:transparent; color:var(--text); border:1.5px solid var(--line);
+  }
+  .btn:disabled{ opacity:.45; cursor:default; }
+  .join-row{ display:flex; gap:8px; }
+  .join-row input{
+    flex:1; min-width:0; font:inherit; font-size:20px; font-weight:700; letter-spacing:.35em;
+    text-transform:uppercase; text-align:center; padding:10px 6px;
+    border:1.5px solid var(--line); border-radius:10px; background:var(--bg); color:var(--text);
+  }
+  .join-row .btn{ width:auto; padding:13px 20px; }
+  .divider{ display:flex; align-items:center; gap:12px; margin:20px 4px 2px; color:var(--hint); font-size:12.5px; letter-spacing:.12em; text-transform:uppercase; }
+  .divider::before,.divider::after{ content:""; flex:1; height:1px; background:var(--line); }
+  .notice{
+    margin-top:12px; font-size:13.5px; line-height:1.5; border-radius:10px; padding:11px 13px;
+    background:var(--yellow-soft); color:var(--text); border:1px solid var(--line); display:none;
+  }
+  .notice.show{ display:block; }
+  .err{ margin-top:10px; font-size:13.5px; color:var(--red); min-height:18px; text-align:center; }
+  .join-label{ margin:14px 0 8px; font-size:13px; font-weight:700; color:var(--hint); }
+
+  /* ---------- Game screen ---------- */
+  #screen-game{ display:none; }
+  .topbar{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+  .room-chip{
+    font-size:13px; font-weight:700; letter-spacing:.08em; padding:7px 12px; border-radius:999px;
+    background:var(--surface); border:1px solid var(--line);
+  }
+  .room-chip b{ letter-spacing:.25em; }
+  .leave-btn{
+    border:1px solid var(--line); background:var(--surface); color:var(--text);
+    border-radius:999px; padding:8px 16px; font-size:14px; font-weight:600; min-height:2.4rem;
+  }
+  .players{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px; }
+  .pcard{
+    border-radius:12px; padding:10px 12px; border:2px solid transparent;
+    background:var(--surface); box-shadow:var(--card-shadow); transition:border-color .2s, opacity .2s;
+  }
+  .pcard .who{ display:flex; align-items:center; gap:8px; font-weight:700; font-size:15px; }
+  .dot{ width:16px; height:16px; border-radius:50%; flex:none; box-shadow:inset 0 -2px 3px rgba(0,0,0,.25), 0 0 0 2px rgba(255,255,255,.7); }
+  .dot.red{ background:var(--red); } .dot.yellow{ background:var(--yellow); }
+  .pcard .meta{ margin-top:5px; font-size:12.5px; color:var(--hint); }
+  .pcard.turn-red{ border-color:var(--red); }
+  .pcard.turn-yellow{ border-color:var(--yellow); }
+  .pcard.dim{ opacity:.55; }
+  .banner{
+    text-align:center; font-size:15.5px; font-weight:700; padding:10px 12px; border-radius:10px;
+    background:var(--surface); border:1px solid var(--line); margin-bottom:12px; min-height:44px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .banner.red{ background:var(--red-soft); }
+  .banner.yellow{ background:var(--yellow-soft); }
+
+  /* ---------- Invite panel (shown while waiting for partner) ---------- */
+  .invite{
+    display:none; background:var(--surface); border:1px solid var(--line); border-radius:12px;
+    box-shadow:var(--card-shadow); padding:14px; margin-bottom:12px; text-align:center;
+  }
+  .invite.show{ display:block; }
+  .invite-title{ font-size:16px; font-weight:800; margin-bottom:4px; }
+  .invite p{ margin:0 0 12px; font-size:13.5px; color:var(--hint); line-height:1.45; }
+  .invite-code{ margin-top:12px; font-size:13px; color:var(--hint); }
+  .invite-code b{ color:var(--text); font-size:17px; letter-spacing:.3em; margin-left:6px; }
+  .invite-note{ margin-top:8px; font-size:13px; color:var(--hint); min-height:18px; line-height:1.45; }
+
+  /* ---------- Board ---------- */
+  .board-frame{
+    background:var(--surface); border:1px solid var(--line); border-radius:16px;
+    box-shadow:var(--card-shadow); padding:10px;
+  }
+  .board{ position:relative; width:100%; aspect-ratio:1/1; border-radius:8px; overflow:hidden; background:#fdfcf8; }
+  @media (prefers-color-scheme: dark){ .board{ background:#26231d; } }
+  .cell{ position:absolute; border:1px solid rgba(70,60,40,.18); background:transparent; }
+  .cell.star{ display:flex; align-items:center; justify-content:center; color:rgba(70,60,40,.55); font-size:11px; line-height:1; }
+  .base{ position:absolute; border-radius:6px; display:flex; align-items:center; justify-content:center; }
+  .base-inner{ width:66%; height:66%; background:#fffdf6; border-radius:14%; box-shadow:inset 0 0 0 2px rgba(70,60,40,.15); position:relative; }
+  @media (prefers-color-scheme: dark){ .base-inner{ background:#33302a; } }
+  .base-slot{ position:absolute; width:26%; height:26%; border-radius:50%; box-shadow:inset 0 0 0 3px rgba(0,0,0,.12); transform:translate(-50%,-50%); }
+  .centre{ position:absolute; }
+  .centre .tri{ position:absolute; inset:0; }
+  .token{
+    position:absolute; width:6.1%; height:6.1%; border-radius:50%; z-index:5;
+    transform:translate(-50%,-50%); transition:left .28s ease, top .28s ease, width .15s, height .15s;
+    box-shadow:0 2px 5px rgba(0,0,0,.35), inset 0 -3px 5px rgba(0,0,0,.28), inset 0 2px 3px rgba(255,255,255,.45);
+    border:2px solid rgba(255,255,255,.9);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .token::after{ content:""; width:38%; height:38%; border-radius:50%; background:rgba(255,255,255,.85); box-shadow:inset 0 1px 2px rgba(0,0,0,.25); }
+  .token.red{ background:radial-gradient(circle at 35% 30%, #f0665a, var(--red) 60%, var(--red-dark)); }
+  .token.yellow{ background:radial-gradient(circle at 35% 30%, #ffd35c, var(--yellow) 60%, #c07f0e); }
+  .token.movable{ cursor:pointer; z-index:9; outline:3px solid #fff; outline-offset:1px; animation:pulse 0.9s ease-in-out 6; }
+  @keyframes pulse{
+    0%,100%{ box-shadow:0 2px 5px rgba(0,0,0,.35), 0 0 0 0 rgba(255,255,255,.85), inset 0 -3px 5px rgba(0,0,0,.28); }
+    50%{ box-shadow:0 2px 5px rgba(0,0,0,.35), 0 0 0 6px rgba(255,255,255,0), inset 0 -3px 5px rgba(0,0,0,.28); }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .token{ transition:none; } .token.movable{ animation:none; outline:3px solid #fff; }
+    .die.rolling{ animation:none !important; }
+  }
+
+  /* ---------- Controls ---------- */
+  .controls{ display:flex; align-items:center; gap:14px; margin-top:14px; }
+  .die{
+    width:64px; height:64px; flex:none; border-radius:14px; background:var(--surface);
+    border:1.5px solid var(--line); box-shadow:var(--card-shadow); position:relative;
+  }
+  .die .pip{ position:absolute; width:13px; height:13px; border-radius:50%; background:var(--text); transform:translate(-50%,-50%); display:none; }
+  .die.rolling{ animation:shake .5s ease-in-out; }
+  @keyframes shake{
+    0%,100%{ transform:rotate(0) translate(0,0); } 20%{ transform:rotate(-14deg) translate(-3px,2px); }
+    40%{ transform:rotate(11deg) translate(3px,-2px); } 60%{ transform:rotate(-8deg) translate(-2px,-3px); }
+    80%{ transform:rotate(6deg) translate(2px,2px); }
+  }
+  .roll-btn{
+    flex:1; border:none; border-radius:12px; padding:15px; font-size:17px; font-weight:800;
+    background:var(--button); color:var(--button-text); letter-spacing:.02em;
+  }
+  .roll-btn:disabled{ opacity:.4; }
+  .roll-btn:active{ transform:scale(.98); }
+  .log{ margin-top:12px; font-size:13.5px; color:var(--hint); text-align:center; min-height:20px; line-height:1.45; }
+  .rules{ margin-top:16px; font-size:12.5px; color:var(--hint); line-height:1.55; }
+  .rules summary{ cursor:pointer; font-weight:700; color:var(--text); font-size:13.5px; padding:6px 0; }
+  .rules ul{ margin:6px 0 0; padding-left:18px; }
+
+  /* ---------- Win overlay ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(15,12,8,.62); display:none; z-index:50;
+    align-items:center; justify-content:center; padding:20px;
+  }
+  .overlay.show{ display:flex; }
+  .win-card{
+    background:var(--surface); color:var(--text); border-radius:18px; padding:30px 24px;
+    text-align:center; max-width:340px; width:100%; box-shadow:0 20px 50px rgba(0,0,0,.4);
+  }
+  .win-card .trophy{ font-size:46px; }
+  .win-card h2{ margin:10px 0 6px; font-size:24px; }
+  .win-card p{ margin:0 0 20px; color:var(--hint); font-size:14.5px; }
+  .win-card .btn{ margin-top:10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ======== HOME ======== -->
+  <section id="screen-home">
+    <div class="hero">
+      <div class="hero-dice"><span class="d-red"></span><span class="d-yel"></span></div>
+      <h1>Ludo</h1>
+      <p>The classic race home. Four tokens, one die, first to bring them all home wins.</p>
+      <div class="hello" id="hello"></div>
+    </div>
+
+    <div class="card">
+      <h2>Play live together</h2>
+      <p class="sub">Tap Create a room, then send her the invite — she taps it and she's in. You play on your own phones, moves appear on both screens at the same time. No codes to type; the 4-letter code below is only a backup.</p>
+      <button class="btn" id="btn-create">Create a room</button>
+      <div class="join-label">Got a backup code instead?</div>
+      <div class="join-row">
+        <input id="join-code" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" />
+        <button class="btn" id="btn-join">Join</button>
+      </div>
+      <div class="notice" id="live-notice">Live rooms are being set up right now — the connection details land in a moment. Until then, pass-and-play below works fully.</div>
+      <div class="err" id="home-err"></div>
+    </div>
+
+    <div class="divider">or</div>
+
+    <div class="card">
+      <h2>Play on this phone</h2>
+      <p class="sub">Both players on one screen — take turns and pass the phone after each move.</p>
+      <button class="btn secondary" id="btn-hotseat">Start pass-and-play</button>
+    </div>
+  </section>
+
+  <!-- ======== GAME ======== -->
+  <section id="screen-game">
+    <div class="topbar">
+      <span class="room-chip" id="room-chip">Pass-and-play</span>
+      <button class="leave-btn" id="btn-leave">Leave game</button>
+    </div>
+    <div class="players">
+      <div class="pcard" id="pcard-red">
+        <div class="who"><span class="dot red"></span><span id="name-red">Player 1</span></div>
+        <div class="meta" id="meta-red">0 of 4 home</div>
+      </div>
+      <div class="pcard" id="pcard-yellow">
+        <div class="who"><span class="dot yellow"></span><span id="name-yellow">Player 2</span></div>
+        <div class="meta" id="meta-yellow">0 of 4 home</div>
+      </div>
+    </div>
+    <div class="banner" id="banner">Setting up…</div>
+    <div class="invite" id="invite-panel">
+      <div class="invite-title">Your room is ready</div>
+      <p>Send her the invite — one tap and she's in the game. No code to type.</p>
+      <button class="btn" id="btn-invite">Send invite</button>
+      <div class="invite-code">Backup code<b id="invite-code">····</b></div>
+      <div class="invite-note" id="invite-note"></div>
+    </div>
+    <div class="board-frame">
+      <div class="board" id="board"></div>
+    </div>
+    <div class="controls">
+      <div class="die" id="die" aria-label="Dice"></div>
+      <button class="roll-btn" id="btn-roll">Roll dice</button>
+    </div>
+    <div class="log" id="log"></div>
+    <details class="rules">
+      <summary>How it works</summary>
+      <ul>
+        <li>Roll a 6 to bring a token out of base.</li>
+        <li>Land on an opponent's token to send it back to base — unless it's on a ★ safe square or a start square.</li>
+        <li>You get another roll after a 6, after a capture, and when a token reaches home.</li>
+        <li>Three 6s in a row and the turn passes.</li>
+        <li>The home column needs an exact roll to finish. First to get all 4 tokens home wins.</li>
+      </ul>
+    </details>
+  </section>
+</div>
+
+<div class="overlay" id="win-overlay">
+  <div class="win-card">
+    <div class="trophy">🏆</div>
+    <h2 id="win-title">Red wins!</h2>
+    <p id="win-sub">All four tokens are home.</p>
+    <button class="btn" id="btn-again">Play again</button>
+    <button class="btn secondary" id="btn-menu">Back to menu</button>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   FIREBASE_CONFIG — live rooms backend (Firebase Realtime Database).
+   Game state syncs under /rooms/<CODE>; both clients listen for
+   changes and only the player whose turn it is writes a move.
+   ===================================================================== */
+var FIREBASE_CONFIG = {
+  apiKey: "AIzaSyB2faiOHLaPWzCq5ESviBzWRUhCdfLw-ws",
+  authDomain: "telegram-ludo-fb803.firebaseapp.com",
+  databaseURL: "https://telegram-ludo-fb803-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "telegram-ludo-fb803",
+  storageBucket: "telegram-ludo-fb803.firebasestorage.app",
+  messagingSenderId: "388463995771",
+  appId: "1:388463995771:web:a4d525f73887387e2f2bde"
+};
+var LIVE_READY = FIREBASE_CONFIG.apiKey.indexOf("YOUR_") !== 0 &&
+                 FIREBASE_CONFIG.databaseURL.indexOf("YOUR_") === -1;
+
+/* BOT_USERNAME — the Telegram bot this game opens through (set after the
+   BotFather step, e.g. "YourLudoBot"). While empty, invites fall back to a
+   copyable message; once set, "Send invite" shares a one-tap link —
+   https://t.me/<bot>?startapp=<CODE> — and opening the game from that link
+   joins the room automatically, no code typing. */
+var BOT_USERNAME = "";
+
+/* ---------------- Telegram ---------------- */
+var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+var localName = "Player 1";
+if (tg) {
+  try {
+    tg.ready(); tg.expand();
+    var u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+    if (u && u.first_name) localName = u.first_name + (u.last_name ? " " + u.last_name : "");
+  } catch (e) {}
+}
+function haptic(kind) {
+  if (tg && tg.HapticFeedback) {
+    try {
+      if (kind === "win") tg.HapticFeedback.notificationOccurred("success");
+      else if (kind === "capture") tg.HapticFeedback.notificationOccurred("warning");
+      else tg.HapticFeedback.impactOccurred("medium");
+      return;
+    } catch (e) {}
+  }
+  if (navigator.vibrate) navigator.vibrate(kind === "win" ? [60, 40, 120] : 30);
+}
+
+/* ---------------- Board geometry ----------------
+   15x15 grid. TRACK = the 52 main squares in clockwise order.
+   Red starts at TRACK[0], Yellow at TRACK[26]. */
+var TRACK = [
+  [6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],
+  [1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],
+  [8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],
+  [13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]
+];
+var SAFE = {0:true, 8:true, 13:true, 21:true, 26:true, 34:true, 39:true, 47:true}; // starts + stars
+var START = { red: 0, yellow: 26 };
+var HOME_COL = {
+  red:    [[7,1],[7,2],[7,3],[7,4],[7,5]],
+  yellow: [[7,13],[7,12],[7,11],[7,10],[7,9]]
+};
+var BASE_SLOTS = {
+  red:    [[1.7,1.7],[1.7,3.6],[3.6,1.7],[3.6,3.6]],
+  yellow: [[10.7,10.7],[10.7,12.6],[12.6,10.7],[12.6,12.6]]
+};
+var FINISH_SPOT = { red: [7,6.55], yellow: [7,7.45] };
+var COLORS = { red: "#d93a2b", yellow: "#e9a319", green: "#3d9e57", blue: "#2f6fb4" };
+
+/* Token progress p: -1 = base, 0..50 = main track, 51..55 = home column, 56 = finished */
+function tokenCoord(player, p, idx) {
+  if (p === -1) return BASE_SLOTS[player][idx];
+  if (p >= 56) return FINISH_SPOT[player];
+  if (p >= 51) return HOME_COL[player][p - 51];
+  return TRACK[(START[player] + p) % 52];
+}
+function trackIndexOf(player, p) { return (START[player] + p) % 52; }
+
+/* ---------------- Game state ---------------- */
+function freshGame(nameRed, nameYellow) {
+  return {
+    names: { red: nameRed, yellow: nameYellow },
+    tokens: { red: [-1,-1,-1,-1], yellow: [-1,-1,-1,-1] },
+    turn: "red",
+    dice: 0,
+    phase: "roll",           /* roll | move | over */
+    sixes: 0,
+    winner: "",
+    msg: ""
+  };
+}
+var mode = "hotseat";        /* hotseat | live */
+var myRole = null;           /* red | yellow (live mode) */
+var roomCode = null;
+var G = freshGame(localName, "Player 2");
+var rolling = false;
+var animating = false;
+
+function other(p) { return p === "red" ? "yellow" : "red"; }
+function movableTokens(g) {
+  if (g.phase !== "move" || !g.dice) return [];
+  var out = [];
+  for (var i = 0; i < 4; i++) {
+    var p = g.tokens[g.turn][i];
+    if (p === -1) { if (g.dice === 6) out.push(i); }
+    else if (p + g.dice <= 56) out.push(i);
+  }
+  return out;
+}
+
+/* Pure move application — returns events for messaging/haptics */
+function applyMove(g, idx) {
+  var me = g.turn, op = other(me), d = g.dice, events = { captured:false, reachedHome:false, leftBase:false };
+  var p = g.tokens[me][idx];
+  if (p === -1) { g.tokens[me][idx] = 0; events.leftBase = true; }
+  else {
+    p = p + d; g.tokens[me][idx] = p;
+    if (p === 56) events.reachedHome = true;
+    if (p <= 50) {
+      var ti = trackIndexOf(me, p);
+      if (!SAFE[ti]) {
+        for (var j = 0; j < 4; j++) {
+          var op_p = g.tokens[op][j];
+          if (op_p >= 0 && op_p <= 50 && trackIndexOf(op, op_p) === ti) {
+            g.tokens[op][j] = -1; events.captured = true;
+          }
+        }
+      }
+    }
+  }
+  if (g.tokens[me].every(function (v) { return v === 56; })) {
+    g.winner = me; g.phase = "over"; return events;
+  }
+  var extra = (d === 6) || events.captured || events.reachedHome;
+  if (extra) { g.phase = "roll"; }
+  else { g.turn = op; g.sixes = 0; g.phase = "roll"; }
+  g.dice = 0;
+  return events;
+}
+function applyRoll(g, value) {
+  /* returns: 'move' | 'nomove' | 'forfeit' */
+  g.dice = value;
+  if (value === 6) {
+    g.sixes += 1;
+    if (g.sixes >= 3) {
+      g.dice = 0; g.sixes = 0; g.turn = other(g.turn); g.phase = "roll";
+      return "forfeit";
+    }
+  } else g.sixes = 0;
+  g.phase = "move";
+  if (movableTokens(g).length === 0) {
+    g.dice = 0; g.turn = other(g.turn); g.phase = "roll";
+    return "nomove";
+  }
+  return "move";
+}
+
+/* ---------------- Board rendering ---------------- */
+var boardEl = document.getElementById("board");
+var CELL = 100 / 15;
+function cellDiv(r, c, bg, star) {
+  var d = document.createElement("div");
+  d.className = "cell" + (star ? " star" : "");
+  d.style.left = (c * CELL) + "%"; d.style.top = (r * CELL) + "%";
+  d.style.width = CELL + "%"; d.style.height = CELL + "%";
+  if (bg) d.style.background = bg;
+  if (star) d.textContent = "★";
+  boardEl.appendChild(d);
+}
+function buildBoard() {
+  boardEl.innerHTML = "";
+  /* bases */
+  var bases = [
+    { r:0, c:0, color:COLORS.red, slots:BASE_SLOTS.red },
+    { r:0, c:9, color:COLORS.green, slots:null },
+    { r:9, c:9, color:COLORS.yellow, slots:BASE_SLOTS.yellow },
+    { r:9, c:0, color:COLORS.blue, slots:null }
+  ];
+  bases.forEach(function (b) {
+    var d = document.createElement("div");
+    d.className = "base";
+    d.style.left = (b.c * CELL) + "%"; d.style.top = (b.r * CELL) + "%";
+    d.style.width = (6 * CELL) + "%"; d.style.height = (6 * CELL) + "%";
+    d.style.background = b.color;
+    var inner = document.createElement("div");
+    inner.className = "base-inner";
+    if (b.slots) {
+      b.slots.forEach(function (s) {
+        var slot = document.createElement("div");
+        slot.className = "base-slot";
+        slot.style.background = b.color; slot.style.opacity = ".35";
+        slot.style.left = ((s[1] - b.c + 0.5) / 6 * 100) + "%";
+        slot.style.top = ((s[0] - b.r + 0.5) / 6 * 100) + "%";
+        inner.appendChild(slot);
+      });
+    }
+    d.appendChild(inner); boardEl.appendChild(d);
+  });
+  /* track */
+  TRACK.forEach(function (rc, i) {
+    var bg = "";
+    if (i === 0) bg = COLORS.red;
+    else if (i === 13) bg = COLORS.green;
+    else if (i === 26) bg = COLORS.yellow;
+    else if (i === 39) bg = COLORS.blue;
+    cellDiv(rc[0], rc[1], bg, !!SAFE[i] && i !== 0 && i !== 13 && i !== 26 && i !== 39);
+  });
+  /* home columns (all four, classic look) */
+  var homes = [
+    { cells: HOME_COL.red, color: COLORS.red },
+    { cells: [[1,7],[2,7],[3,7],[4,7],[5,7]], color: COLORS.green },
+    { cells: HOME_COL.yellow, color: COLORS.yellow },
+    { cells: [[13,7],[12,7],[11,7],[10,7],[9,7]], color: COLORS.blue }
+  ];
+  homes.forEach(function (h) { h.cells.forEach(function (rc) { cellDiv(rc[0], rc[1], h.color, false); }); });
+  /* centre */
+  var cen = document.createElement("div");
+  cen.className = "centre";
+  cen.style.left = (6 * CELL) + "%"; cen.style.top = (6 * CELL) + "%";
+  cen.style.width = (3 * CELL) + "%"; cen.style.height = (3 * CELL) + "%";
+  var tris = [
+    { color: COLORS.red,    clip: "polygon(0 0, 50% 50%, 0 100%)" },
+    { color: COLORS.green,  clip: "polygon(0 0, 100% 0, 50% 50%)" },
+    { color: COLORS.yellow, clip: "polygon(100% 0, 50% 50%, 100% 100%)" },
+    { color: COLORS.blue,   clip: "polygon(0 100%, 50% 50%, 100% 100%)" }
+  ];
+  tris.forEach(function (t) {
+    var d = document.createElement("div");
+    d.className = "tri"; d.style.background = t.color; d.style.clipPath = t.clip;
+    cen.appendChild(d);
+  });
+  boardEl.appendChild(cen);
+  /* tokens layer */
+  ["red", "yellow"].forEach(function (pl) {
+    for (var i = 0; i < 4; i++) {
+      var t = document.createElement("div");
+      t.className = "token " + pl;
+      t.id = "tok-" + pl + "-" + i;
+      t.setAttribute("data-player", pl);
+      t.setAttribute("data-idx", i);
+      t.addEventListener("click", onTokenTap);
+      boardEl.appendChild(t);
+    }
+  });
+}
+function renderTokens() {
+  var movable = (canPlay() && !animating) ? movableTokens(G) : [];
+  var positions = {};
+  ["red", "yellow"].forEach(function (pl) {
+    for (var i = 0; i < 4; i++) {
+      var p = G.tokens[pl][i];
+      var coord = tokenCoord(pl, p, i);
+      var key = coord[0].toFixed(1) + "," + coord[1].toFixed(1) + (p === -1 ? "-b" + pl + i : "");
+      positions[key] = positions[key] || [];
+      positions[key].push(pl + "-" + i);
+    }
+  });
+  ["red", "yellow"].forEach(function (pl) {
+    for (var i = 0; i < 4; i++) {
+      var p = G.tokens[pl][i];
+      var coord = tokenCoord(pl, p, i);
+      var el = document.getElementById("tok-" + pl + "-" + i);
+      if (!el) continue;
+      var key = coord[0].toFixed(1) + "," + coord[1].toFixed(1) + (p === -1 ? "-b" + pl + i : "");
+      var group = positions[key];
+      var gi = group.indexOf(pl + "-" + i);
+      var off = 0, scale = 1;
+      if (group.length > 1 && p !== -1) {
+        scale = 0.72;
+        off = (gi - (group.length - 1) / 2) * 1.9;
+      }
+      el.style.left = ((coord[1] + 0.5) / 15 * 100 + off) + "%";
+      el.style.top = ((coord[0] + 0.5) / 15 * 100 + (group.length > 1 && p !== -1 ? off * 0.6 : 0)) + "%";
+      el.style.width = (6.1 * scale) + "%"; el.style.height = (6.1 * scale) + "%";
+      var isMov = pl === G.turn && movable.indexOf(i) !== -1;
+      el.classList.toggle("movable", isMov);
+    }
+  });
+}
+
+/* ---------------- Dice ---------------- */
+var PIPS = {
+  1: [[50,50]], 2: [[28,28],[72,72]], 3: [[26,26],[50,50],[74,74]],
+  4: [[28,28],[72,28],[28,72],[72,72]], 5: [[26,26],[74,26],[50,50],[26,74],[74,74]],
+  6: [[28,24],[72,24],[28,50],[72,50],[28,76],[72,76]]
+};
+var dieEl = document.getElementById("die");
+(function initDie() {
+  for (var i = 0; i < 6; i++) {
+    var p = document.createElement("span"); p.className = "pip"; dieEl.appendChild(p);
+  }
+  showDie(6);
+})();
+function showDie(v) {
+  var pips = dieEl.querySelectorAll(".pip");
+  var on = PIPS[v] || [];
+  pips.forEach(function (p, i) {
+    if (i < on.length) { p.style.display = "block"; p.style.left = on[i][0] + "%"; p.style.top = on[i][1] + "%"; }
+    else p.style.display = "none";
+  });
+}
+
+/* ---------------- UI sync ---------------- */
+var bannerEl = document.getElementById("banner");
+var logEl = document.getElementById("log");
+var rollBtn = document.getElementById("btn-roll");
+function canPlay() {
+  if (G.phase === "over") return false;
+  if (mode === "live") {
+    if (!roomPlayersReady()) return false;
+    return myRole === G.turn;
+  }
+  return true;
+}
+function roomPlayersReady() {
+  return !!(G.names.red && G.names.yellow && G.names.yellow !== "Waiting…");
+}
+function syncUI() {
+  document.getElementById("name-red").textContent = G.names.red || "Player 1";
+  document.getElementById("name-yellow").textContent = G.names.yellow || "Player 2";
+  ["red", "yellow"].forEach(function (pl) {
+    var home = G.tokens[pl].filter(function (v) { return v === 56; }).length;
+    var out = G.tokens[pl].filter(function (v) { return v >= 0 && v < 56; }).length;
+    document.getElementById("meta-" + pl).textContent =
+      home + " of 4 home" + (out ? " · " + out + " on the board" : " · all in base");
+    var card = document.getElementById("pcard-" + pl);
+    card.className = "pcard" + (G.turn === pl && G.phase !== "over" ? " turn-" + pl : " dim");
+  });
+  bannerEl.className = "banner " + (G.phase === "over" ? "" : G.turn);
+  if (mode === "live" && !roomPlayersReady()) {
+    bannerEl.textContent = myRole === "red"
+      ? "Waiting for her to join — send the invite below."
+      : "Joining the room…";
+  } else if (G.phase === "over") {
+    bannerEl.textContent = "🏆 " + G.names[G.winner] + " wins the game!";
+  } else if (!canPlay()) {
+    bannerEl.textContent = G.names[G.turn] + " is playing…";
+  } else if (G.phase === "roll") {
+    bannerEl.textContent = (mode === "hotseat" ? G.names[G.turn] + " — " : "") + "your turn. Roll the dice.";
+  } else {
+    bannerEl.textContent = "You rolled " + G.dice + " — tap a glowing token.";
+  }
+  var invitePanel = document.getElementById("invite-panel");
+  var showInvite = mode === "live" && myRole === "red" && !roomPlayersReady() && G.phase !== "over";
+  invitePanel.classList.toggle("show", !!showInvite);
+  if (showInvite) document.getElementById("invite-code").textContent = roomCode || "····";
+  if (G.dice) showDie(G.dice);
+  rollBtn.disabled = !(canPlay() && G.phase === "roll" && !rolling && !animating);
+  rollBtn.textContent = G.phase === "over" ? "Game over" :
+    (!canPlay() && mode === "live" ? "Waiting…" : "Roll dice");
+  logEl.textContent = G.msg || "";
+  renderTokens();
+  if (G.phase === "over") showWin();
+}
+
+/* ---------------- Turn actions ---------------- */
+function commitState(extraMsg) {
+  if (extraMsg) G.msg = extraMsg;
+  if (mode === "live" && roomRef) {
+    roomRef.child("game").set(G).catch(function () {});
+  }
+  syncUI();
+}
+function doRoll() {
+  if (!canPlay() || G.phase !== "roll" || rolling || animating) return;
+  rolling = true; syncUI();
+  haptic("roll");
+  dieEl.classList.add("rolling");
+  var value = 1 + Math.floor(Math.random() * 6);
+  var ticks = 0;
+  var iv = setInterval(function () {
+    ticks++;
+    showDie(1 + Math.floor(Math.random() * 6));
+    if (ticks >= 6) {
+      clearInterval(iv);
+      dieEl.classList.remove("rolling");
+      showDie(value);
+      rolling = false;
+      var res = applyRoll(G, value);
+      if (res === "forfeit") commitState(G.names[other(G.turn)] + " rolled three 6s in a row — turn forfeited.");
+      else if (res === "nomove") commitState(G.names[other(G.turn)] + " rolled " + value + " but had no move. Turn passes.");
+      else commitState(G.names[G.turn] + " rolled " + value + ".");
+      /* hotseat/live convenience: single movable token moves itself after a beat */
+      var mv = movableTokens(G);
+      if (G.phase === "move" && mv.length === 1) {
+        setTimeout(function () { doMove(mv[0]); }, 550);
+      }
+    }
+  }, 70);
+}
+function doMove(idx) {
+  if (!canPlay() || G.phase !== "move" || animating) return;
+  if (movableTokens(G).indexOf(idx) === -1) return;
+  var me = G.turn, from = G.tokens[me][idx], d = G.dice;
+  animating = true;
+  /* step-by-step hop animation for on-board tokens */
+  function finish() {
+    var ev = applyMove(G, idx);
+    animating = false;
+    if (ev.captured) { haptic("capture"); commitState(G.names[me] + " captured a token! Extra roll."); }
+    else if (ev.reachedHome) commitState(G.names[me] + " brought a token home! Extra roll.");
+    else if (ev.leftBase) commitState(G.names[me] + " brought a token out.");
+    else if (G.phase === "over") { haptic("win"); commitState(""); }
+    else commitState(G.names[G.turn] + " to play.");
+  }
+  if (from >= 0 && d > 0) {
+    var step = 0;
+    var hop = setInterval(function () {
+      step++;
+      var preview = { red: G.tokens.red.slice(), yellow: G.tokens.yellow.slice() };
+      var tmp = freshGame(G.names.red, G.names.yellow);
+      tmp.tokens = preview;
+      var np = from + step;
+      var coord = np >= 56 ? FINISH_SPOT[me] : (np >= 51 ? HOME_COL[me][np - 51] : TRACK[trackIndexOf(me, np)]);
+      var el = document.getElementById("tok-" + me + "-" + idx);
+      if (el) {
+        el.style.left = ((coord[1] + 0.5) / 15 * 100) + "%";
+        el.style.top = ((coord[0] + 0.5) / 15 * 100) + "%";
+      }
+      if (step >= d) { clearInterval(hop); finish(); }
+    }, 190);
+  } else finish();
+}
+function onTokenTap(e) {
+  var pl = e.currentTarget.getAttribute("data-player");
+  var idx = parseInt(e.currentTarget.getAttribute("data-idx"), 10);
+  if (pl !== G.turn) return;
+  doMove(idx);
+}
+rollBtn.addEventListener("click", doRoll);
+
+/* ---------------- Win overlay ---------------- */
+var overlay = document.getElementById("win-overlay");
+function showWin() {
+  document.getElementById("win-title").textContent = G.names[G.winner] + " wins! 🎉";
+  document.getElementById("win-sub").textContent =
+    (G.winner === "red" ? G.names.red : G.names.yellow) + " got all four tokens home first.";
+  overlay.classList.add("show");
+}
+document.getElementById("btn-again").addEventListener("click", function () {
+  overlay.classList.remove("show");
+  var ng = freshGame(G.names.red, G.names.yellow);
+  ng.msg = "New game — " + ng.names.red + " starts.";
+  G = ng; commitState(ng.msg);
+});
+document.getElementById("btn-menu").addEventListener("click", function () {
+  overlay.classList.remove("show"); leaveGame();
+});
+
+/* ---------------- Screens / rooms ---------------- */
+var homeEl = document.getElementById("screen-home");
+var gameEl = document.getElementById("screen-game");
+var homeErr = document.getElementById("home-err");
+document.getElementById("hello").innerHTML =
+  tg ? "Signed in as <strong></strong> — your name shows on your side of the board." : "";
+if (tg) document.querySelector("#hello strong").textContent = localName;
+if (!LIVE_READY) document.getElementById("live-notice").classList.add("show");
+
+function enterGame(chipText) {
+  document.getElementById("room-chip").innerHTML = chipText;
+  homeEl.style.display = "none"; gameEl.style.display = "block";
+  window.scrollTo(0, 0);
+  syncUI();
+}
+function leaveGame() {
+  if (roomRef) { try { roomRef.off(); } catch (e) {} roomRef = null; }
+  roomCode = null; myRole = null;
+  gameEl.style.display = "none"; homeEl.style.display = "block";
+  overlay.classList.remove("show");
+}
+document.getElementById("btn-leave").addEventListener("click", leaveGame);
+document.getElementById("btn-hotseat").addEventListener("click", function () {
+  mode = "hotseat"; myRole = null; roomCode = null;
+  G = freshGame(localName === "Player 1" ? "Player 1" : localName, "Player 2");
+  G.msg = G.names.red + " starts — roll a 6 to leave base.";
+  enterGame("Pass-and-play · one phone");
+});
+
+/* ---------------- Firebase live rooms ---------------- */
+var db = null, roomRef = null;
+if (LIVE_READY && window.firebase) {
+  try { firebase.initializeApp(FIREBASE_CONFIG); db = firebase.database(); } catch (e) { db = null; }
+}
+function genCode() {
+  var chars = "ABCDEFGHJKMNPQRSTUVWXYZ", s = "";
+  for (var i = 0; i < 4; i++) s += chars[Math.floor(Math.random() * chars.length)];
+  return s;
+}
+function watchRoom() {
+  roomRef.on("value", function (snap) {
+    var room = snap.val();
+    if (!room) return;
+    if (room.game) {
+      var wasOver = G.phase === "over";
+      G = room.game;
+      if (!G.names) G.names = { red: "Player 1", yellow: "Player 2" };
+      if (G.phase === "over" && !wasOver) haptic("win");
+    }
+    if (room.players) {
+      if (room.players.red && room.players.red.name) G.names.red = room.players.red.name;
+      if (room.players.yellow && room.players.yellow.name) G.names.yellow = room.players.yellow.name;
+      else if (!room.players.yellow) G.names.yellow = "Waiting…";
+    }
+    syncUI();
+  });
+}
+document.getElementById("btn-create").addEventListener("click", function () {
+  homeErr.textContent = "";
+  if (!LIVE_READY || !db) {
+    document.getElementById("live-notice").classList.add("show");
+    homeErr.textContent = "Live rooms are being set up — try pass-and-play below for now.";
+    return;
+  }
+  var code = genCode();
+  roomCode = code; myRole = "red"; mode = "live";
+  roomRef = db.ref("rooms/" + code);
+  G = freshGame(localName, "Waiting…");
+  G.msg = "Room created — send her the invite and she joins with one tap.";
+  roomRef.set({
+    createdAt: Date.now(),
+    players: { red: { name: localName } },
+    game: G
+  }).then(function () {
+    enterGame("Room <b>" + code + "</b> · you are Red");
+    watchRoom();
+  }).catch(function () { homeErr.textContent = "Could not create the room. Check your connection and try again."; });
+});
+function joinRoom(code) {
+  homeErr.textContent = "";
+  if (!LIVE_READY || !db) {
+    document.getElementById("live-notice").classList.add("show");
+    homeErr.textContent = "Live rooms are being set up — try pass-and-play below for now.";
+    return;
+  }
+  if (!code || code.length !== 4) { homeErr.textContent = "Enter the 4-letter room code."; return; }
+  var ref = db.ref("rooms/" + code);
+  ref.once("value").then(function (snap) {
+    var room = snap.val();
+    if (!room) { homeErr.textContent = "No room with code " + code + " — check the code and try again."; return; }
+    /* the room's creator reopening their own invite link re-enters as Red */
+    if (room.players && room.players.red && room.players.red.name === localName &&
+        !(room.players.yellow && room.players.yellow.name && room.players.yellow.name !== localName)) {
+      roomCode = code; myRole = "red"; mode = "live"; roomRef = ref;
+      if (room.game) G = room.game;
+      enterGame("Room <b>" + code + "</b> · you are Red");
+      watchRoom();
+      return;
+    }
+    if (room.players && room.players.yellow && room.players.yellow.name && room.players.yellow.name !== localName) {
+      homeErr.textContent = "That room already has two players."; return;
+    }
+    roomCode = code; myRole = "yellow"; mode = "live"; roomRef = ref;
+    ref.child("players/yellow").set({ name: localName }).then(function () {
+      if (room.game) G = room.game;
+      enterGame("Room <b>" + code + "</b> · you are Yellow");
+      watchRoom();
+    });
+  }).catch(function () { homeErr.textContent = "Could not reach the game server. Try again."; });
+}
+document.getElementById("btn-join").addEventListener("click", function () {
+  joinRoom(document.getElementById("join-code").value.trim().toUpperCase());
+});
+
+/* ---------------- Invites: one tap in, code only as backup ---------------- */
+function inviteLink() {
+  return BOT_USERNAME ? "https://t.me/" + BOT_USERNAME + "?startapp=" + roomCode : "";
+}
+function inviteText() {
+  var link = inviteLink();
+  return link
+    ? "Play Ludo with me! Tap to join my game: " + link
+    : "Play Ludo with me! Open the Ludo game in Telegram, tap Join and use code " + roomCode + ".";
+}
+function copyInvite() {
+  var note = document.getElementById("invite-note");
+  function done() { if (note) note.textContent = "Invite copied — paste it to her in Telegram and she can join from it."; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(inviteText()).then(done).catch(function () { if (note) note.textContent = inviteText(); });
+  } else if (note) note.textContent = inviteText();
+}
+document.getElementById("btn-invite").addEventListener("click", function () {
+  var link = inviteLink();
+  if (link) {
+    var share = "https://t.me/share/url?url=" + encodeURIComponent(link) +
+                "&text=" + encodeURIComponent("Play Ludo with me! Tap to join my game:");
+    if (tg && tg.openTelegramLink) tg.openTelegramLink(share);
+    else window.open(share, "_blank");
+  } else copyInvite();
+});
+/* Room code arriving with the page: Telegram startapp/start param, or ?room= in the link */
+function getInviteCode() {
+  var sp = null;
+  try {
+    var q = new URLSearchParams(window.location.search);
+    sp = q.get("room") || q.get("startapp") || q.get("start_param") || q.get("tgWebAppStartParam");
+  } catch (e) {}
+  if (!sp && tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) sp = tg.initDataUnsafe.start_param;
+  if (!sp) return null;
+  var m = String(sp).toUpperCase().match(/[A-Z]{4}/);
+  return m ? m[0] : null;
+}
+
+/* ---------------- Boot ---------------- */
+buildBoard();
+showDie(6);
+syncUI();
+var bootInvite = getInviteCode();
+if (bootInvite) {
+  if (LIVE_READY && db) joinRoom(bootInvite);
+  else homeErr.textContent = "That invite points to room " + bootInvite + ", but live play isn't reachable right now.";
+}
+</script>
+</body>
+</html>
