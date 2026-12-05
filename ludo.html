@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
-<title>Ludo</title>
+<title>Tiny Games</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -93,6 +93,41 @@
   .notice.show{ display:block; }
   .err{ margin-top:10px; font-size:13.5px; color:var(--red); min-height:18px; text-align:center; }
   .join-label{ margin:14px 0 8px; font-size:13px; font-weight:700; color:var(--hint); }
+
+  /* ---------- Hub (game list) ---------- */
+  #screen-home{ display:none; }
+  .hub-hero{ text-align:center; padding:26px 8px 4px; }
+  .hub-hero h1{
+    margin:0; font-family: Georgia, "Times New Roman", serif;
+    font-size:40px; letter-spacing:.1em; font-weight:700; text-transform:uppercase;
+  }
+  .hub-hero p{ margin:8px auto 0; max-width:340px; color:var(--hint); font-size:15px; line-height:1.45; }
+  .game-list{ margin-top:22px; display:flex; flex-direction:column; gap:14px; }
+  .game-card{
+    display:flex; align-items:center; gap:14px; width:100%; text-align:left;
+    background:var(--surface); border:1px solid var(--line); border-radius:14px;
+    box-shadow:var(--card-shadow); padding:14px; color:var(--text);
+  }
+  button.game-card:active{ transform:scale(.99); }
+  .motif{ width:62px; height:62px; flex:none; border-radius:12px; overflow:hidden; }
+  .motif svg{ display:block; width:100%; height:100%; }
+  .game-info{ flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+  .game-name{ font-size:18px; font-weight:800; }
+  .game-desc{ font-size:13.5px; color:var(--hint); line-height:1.4; }
+  .game-meta{ font-size:11.5px; font-weight:700; letter-spacing:.07em; color:var(--hint); text-transform:uppercase; }
+  .game-go{
+    flex:none; font-weight:800; font-size:14px; color:var(--button);
+    border:1.5px solid var(--button); padding:8px 15px; border-radius:999px;
+  }
+  .game-card.soon{ opacity:.72; box-shadow:none; }
+  .badge-soon{
+    flex:none; font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase;
+    color:var(--hint); border:1.5px solid var(--line); padding:7px 10px; border-radius:999px;
+  }
+  .back-btn{
+    border:1px solid var(--line); background:var(--surface); color:var(--text);
+    border-radius:999px; padding:8px 16px; font-size:14px; font-weight:600; min-height:2.4rem;
+  }
 
   /* ---------- Game screen ---------- */
   #screen-game{ display:none; }
@@ -197,6 +232,32 @@
   .rules summary{ cursor:pointer; font-weight:700; color:var(--text); font-size:13.5px; padding:6px 0; }
   .rules ul{ margin:6px 0 0; padding-left:18px; }
 
+  /* ---------- Connect Four ---------- */
+  #screen-c4-home, #screen-c4-game{ display:none; }
+  .hero h1.small{ font-size:30px; letter-spacing:.06em; }
+  .c4-frame{
+    background:var(--surface); border:1px solid var(--line); border-radius:16px;
+    box-shadow:var(--card-shadow); padding:10px;
+  }
+  .c4-board{
+    background:var(--blue); border-radius:10px; padding:8px;
+    display:grid; grid-template-columns:repeat(7,1fr); gap:6px;
+  }
+  .c4-cell{
+    position:relative; aspect-ratio:1/1; border-radius:50%; background:var(--bg);
+    box-shadow:inset 0 2px 5px rgba(0,0,0,.3); cursor:pointer;
+  }
+  .c4-disc{
+    position:absolute; inset:5%; border-radius:50%;
+    box-shadow:inset 0 -3px 5px rgba(0,0,0,.28), inset 0 2px 3px rgba(255,255,255,.45);
+  }
+  .c4-disc.red{ background:radial-gradient(circle at 35% 30%, #f0665a, var(--red) 60%, var(--red-dark)); }
+  .c4-disc.yellow{ background:radial-gradient(circle at 35% 30%, #ffd35c, var(--yellow) 60%, #c07f0e); }
+  .c4-disc.drop{ animation:c4drop .38s ease-in; }
+  @keyframes c4drop{ from{ transform:translateY(var(--fall,-300%)); } to{ transform:translateY(0); } }
+  .c4-disc.win{ box-shadow:0 0 0 3px #fff, 0 0 14px 3px rgba(255,255,255,.85), inset 0 -3px 5px rgba(0,0,0,.28); }
+  @media (prefers-reduced-motion: reduce){ .c4-disc.drop{ animation:none; } }
+
   /* ---------- Win overlay ---------- */
   .overlay{
     position:fixed; inset:0; background:rgba(15,12,8,.62); display:none; z-index:50;
@@ -216,13 +277,112 @@
 <body>
 <div class="wrap">
 
-  <!-- ======== HOME ======== -->
+  <!-- ======== HUB (game list) ======== -->
+  <section id="screen-hub">
+    <div class="hub-hero">
+      <div class="hero-dice"><span class="d-red"></span><span class="d-yel"></span></div>
+      <h1>Tiny Games</h1>
+      <p>Small games for two. Pick one and play — live on two phones, or together on one.</p>
+      <div class="hello" id="hello"></div>
+    </div>
+
+    <div class="game-list">
+      <button class="game-card" id="card-ludo" type="button">
+        <span class="motif" aria-hidden="true">
+          <svg viewBox="0 0 60 60">
+            <rect x="2" y="2" width="27" height="27" rx="6" fill="#d93a2b"/>
+            <rect x="31" y="2" width="27" height="27" rx="6" fill="#3d9e57"/>
+            <rect x="2" y="31" width="27" height="27" rx="6" fill="#2f6fb4"/>
+            <rect x="31" y="31" width="27" height="27" rx="6" fill="#e9a319"/>
+            <circle cx="15.5" cy="15.5" r="5.5" fill="#fff"/>
+            <circle cx="44.5" cy="15.5" r="5.5" fill="#fff"/>
+            <circle cx="15.5" cy="44.5" r="5.5" fill="#fff"/>
+            <circle cx="44.5" cy="44.5" r="5.5" fill="#fff"/>
+          </svg>
+        </span>
+        <span class="game-info">
+          <span class="game-name">Ludo</span>
+          <span class="game-desc">The classic race home. Four tokens, one die, first to bring them all home wins.</span>
+          <span class="game-meta">2 players · Live online · Pass-and-play</span>
+        </span>
+        <span class="game-go">Play</span>
+      </button>
+
+      <button class="game-card" id="card-c4" type="button">
+        <span class="motif" aria-hidden="true">
+          <svg viewBox="0 0 60 60">
+            <rect x="3" y="3" width="54" height="54" rx="10" fill="#2f6fb4"/>
+            <circle cx="13.5" cy="15" r="4.6" fill="#fff" opacity=".9"/>
+            <circle cx="24.5" cy="15" r="4.6" fill="#fff" opacity=".9"/>
+            <circle cx="35.5" cy="15" r="4.6" fill="#fff" opacity=".9"/>
+            <circle cx="46.5" cy="15" r="4.6" fill="#fff" opacity=".9"/>
+            <circle cx="13.5" cy="30" r="4.6" fill="#fff" opacity=".9"/>
+            <circle cx="24.5" cy="30" r="4.6" fill="#fff" opacity=".9"/>
+            <circle cx="35.5" cy="30" r="4.6" fill="#e9a319"/>
+            <circle cx="46.5" cy="30" r="4.6" fill="#fff" opacity=".9"/>
+            <circle cx="13.5" cy="45" r="4.6" fill="#d93a2b"/>
+            <circle cx="24.5" cy="45" r="4.6" fill="#d93a2b"/>
+            <circle cx="35.5" cy="45" r="4.6" fill="#e9a319"/>
+            <circle cx="46.5" cy="45" r="4.6" fill="#d93a2b"/>
+          </svg>
+        </span>
+        <span class="game-info">
+          <span class="game-name">Connect Four</span>
+          <span class="game-desc">Drop your discs and line up four before the other player does.</span>
+          <span class="game-meta">2 players · Live online · Pass-and-play</span>
+        </span>
+        <span class="game-go">Play</span>
+      </button>
+
+      <div class="game-card soon" aria-disabled="true">
+        <span class="motif" aria-hidden="true">
+          <svg viewBox="0 0 60 60">
+            <rect x="3" y="3" width="54" height="54" rx="10" fill="#2f6fb4" fill-opacity=".14"/>
+            <path d="M22 9v42M38 9v42M9 22h42M9 38h42" stroke="#2f6fb4" stroke-width="2.5" opacity=".5"/>
+            <path d="M11 11l8 8M19 11l-8 8" stroke="#d93a2b" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="45" cy="45" r="5.5" fill="none" stroke="#e9a319" stroke-width="3"/>
+          </svg>
+        </span>
+        <span class="game-info">
+          <span class="game-name">Tic Tac Toe</span>
+          <span class="game-desc">Three in a row wins. Quick rounds — outsmart the other player.</span>
+          <span class="game-meta">2 players</span>
+        </span>
+        <span class="badge-soon">Coming soon</span>
+      </div>
+
+      <div class="game-card soon" aria-disabled="true">
+        <span class="motif" aria-hidden="true">
+          <svg viewBox="0 0 60 60">
+            <defs>
+              <pattern id="chk" width="15" height="15" patternUnits="userSpaceOnUse">
+                <rect width="15" height="15" fill="#e7dcc3"/>
+                <rect width="7.5" height="7.5" fill="#57493a"/>
+                <rect x="7.5" y="7.5" width="7.5" height="7.5" fill="#57493a"/>
+              </pattern>
+            </defs>
+            <rect x="3" y="3" width="54" height="54" rx="8" fill="url(#chk)"/>
+            <circle cx="19" cy="19" r="6" fill="#d93a2b" stroke="#fff" stroke-width="1.5"/>
+            <circle cx="41" cy="41" r="6" fill="#2b2620" stroke="#fff" stroke-width="1.5"/>
+          </svg>
+        </span>
+        <span class="game-info">
+          <span class="game-name">Checkers</span>
+          <span class="game-desc">Jump, capture, and crown your pieces in the classic board duel.</span>
+          <span class="game-meta">2 players</span>
+        </span>
+        <span class="badge-soon">Coming soon</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======== LUDO LOBBY ======== -->
   <section id="screen-home">
+    <button class="back-btn" id="btn-back-hub" type="button">← All games</button>
     <div class="hero">
       <div class="hero-dice"><span class="d-red"></span><span class="d-yel"></span></div>
       <h1>Ludo</h1>
       <p>The classic race home. Four tokens, one die, first to bring them all home wins.</p>
-      <div class="hello" id="hello"></div>
     </div>
 
     <div class="card">
@@ -290,6 +450,75 @@
       </ul>
     </details>
   </section>
+
+  <!-- ======== CONNECT FOUR LOBBY ======== -->
+  <section id="screen-c4-home">
+    <button class="back-btn" id="btn-c4-back-hub" type="button">← All games</button>
+    <div class="hero">
+      <div class="hero-dice"><span class="d-red"></span><span class="d-yel"></span></div>
+      <h1 class="small">Connect Four</h1>
+      <p>Drop your discs into the grid — first to line up four in a row wins.</p>
+    </div>
+
+    <div class="card">
+      <h2>Play live together</h2>
+      <p class="sub">Tap Create a room, then send her the invite — she taps it and she's in. You play on your own phones, moves appear on both screens at the same time. No codes to type; the 4-letter code below is only a backup.</p>
+      <button class="btn" id="btn-c4-create">Create a room</button>
+      <div class="join-label">Got a backup code instead?</div>
+      <div class="join-row">
+        <input id="c4-join-code" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" />
+        <button class="btn" id="btn-c4-join">Join</button>
+      </div>
+      <div class="notice" id="c4-live-notice">Live rooms are being set up right now — the connection details land in a moment. Until then, pass-and-play below works fully.</div>
+      <div class="err" id="c4-home-err"></div>
+    </div>
+
+    <div class="divider">or</div>
+
+    <div class="card">
+      <h2>Play on this phone</h2>
+      <p class="sub">Both players on one screen — take turns and pass the phone after each move.</p>
+      <button class="btn secondary" id="btn-c4-hotseat">Start pass-and-play</button>
+    </div>
+  </section>
+
+  <!-- ======== CONNECT FOUR GAME ======== -->
+  <section id="screen-c4-game">
+    <div class="topbar">
+      <span class="room-chip" id="c4-room-chip">Pass-and-play</span>
+      <button class="leave-btn" id="btn-c4-leave">Leave game</button>
+    </div>
+    <div class="players">
+      <div class="pcard" id="c4-pcard-red">
+        <div class="who"><span class="dot red"></span><span id="c4-name-red">Player 1</span></div>
+        <div class="meta" id="c4-meta-red">0 discs dropped</div>
+      </div>
+      <div class="pcard" id="c4-pcard-yellow">
+        <div class="who"><span class="dot yellow"></span><span id="c4-name-yellow">Player 2</span></div>
+        <div class="meta" id="c4-meta-yellow">0 discs dropped</div>
+      </div>
+    </div>
+    <div class="banner" id="c4-banner">Setting up…</div>
+    <div class="invite" id="c4-invite-panel">
+      <div class="invite-title">Your room is ready</div>
+      <p>Send her the invite — one tap and she's in the game. No code to type.</p>
+      <button class="btn" id="btn-c4-invite">Send invite</button>
+      <div class="invite-code">Backup code<b id="c4-invite-code">····</b></div>
+      <div class="invite-note" id="c4-invite-note"></div>
+    </div>
+    <div class="c4-frame">
+      <div class="c4-board" id="c4-board"></div>
+    </div>
+    <div class="log" id="c4-log"></div>
+    <details class="rules">
+      <summary>How it works</summary>
+      <ul>
+        <li>Red plays first. Tap a column to drop your disc — it falls to the lowest free slot.</li>
+        <li>First to connect four discs in a row — across, down, or diagonal — wins.</li>
+        <li>If the board fills up with no four in a row, it's a draw.</li>
+      </ul>
+    </details>
+  </section>
 </div>
 
 <div class="overlay" id="win-overlay">
@@ -299,6 +528,16 @@
     <p id="win-sub">All four tokens are home.</p>
     <button class="btn" id="btn-again">Play again</button>
     <button class="btn secondary" id="btn-menu">Back to menu</button>
+  </div>
+</div>
+
+<div class="overlay" id="win-overlay-c4">
+  <div class="win-card">
+    <div class="trophy">🏆</div>
+    <h2 id="c4-win-title">Red wins!</h2>
+    <p id="c4-win-sub">Four in a row.</p>
+    <button class="btn" id="btn-c4-again">Play again</button>
+    <button class="btn secondary" id="btn-c4-menu">Back to menu</button>
   </div>
 </div>
 
@@ -752,25 +991,48 @@ document.getElementById("btn-menu").addEventListener("click", function () {
 });
 
 /* ---------------- Screens / rooms ---------------- */
+var hubEl = document.getElementById("screen-hub");
 var homeEl = document.getElementById("screen-home");
 var gameEl = document.getElementById("screen-game");
+var c4HomeEl = document.getElementById("screen-c4-home");
+var c4GameEl = document.getElementById("screen-c4-game");
+function hideScreens() {
+  [hubEl, homeEl, gameEl, c4HomeEl, c4GameEl].forEach(function (el) { el.style.display = "none"; });
+}
+function showHub() { hideScreens(); hubEl.style.display = "block"; window.scrollTo(0, 0); }
+function showLobby() { hideScreens(); homeEl.style.display = "block"; window.scrollTo(0, 0); }
+function showC4Lobby() { hideScreens(); c4HomeEl.style.display = "block"; window.scrollTo(0, 0); }
+document.getElementById("card-ludo").addEventListener("click", showLobby);
+document.getElementById("card-c4").addEventListener("click", showC4Lobby);
+document.getElementById("btn-back-hub").addEventListener("click", showHub);
+document.getElementById("btn-c4-back-hub").addEventListener("click", showHub);
 var homeErr = document.getElementById("home-err");
 document.getElementById("hello").innerHTML =
   tg ? "Signed in as <strong></strong> — your name shows on your side of the board." : "";
 if (tg) document.querySelector("#hello strong").textContent = localName;
-if (!LIVE_READY) document.getElementById("live-notice").classList.add("show");
+if (!LIVE_READY) {
+  document.getElementById("live-notice").classList.add("show");
+  document.getElementById("c4-live-notice").classList.add("show");
+}
 
 function enterGame(chipText) {
   document.getElementById("room-chip").innerHTML = chipText;
-  homeEl.style.display = "none"; gameEl.style.display = "block";
+  hideScreens(); gameEl.style.display = "block";
   window.scrollTo(0, 0);
   syncUI();
+}
+function enterGameC4(chipText) {
+  document.getElementById("c4-room-chip").innerHTML = chipText;
+  hideScreens(); c4GameEl.style.display = "block";
+  window.scrollTo(0, 0);
+  syncC4UI();
 }
 function leaveGame() {
   if (roomRef) { try { roomRef.off(); } catch (e) {} roomRef = null; }
   roomCode = null; myRole = null;
-  gameEl.style.display = "none"; homeEl.style.display = "block";
+  showHub();
   overlay.classList.remove("show");
+  document.getElementById("win-overlay-c4").classList.remove("show");
 }
 document.getElementById("btn-leave").addEventListener("click", leaveGame);
 document.getElementById("btn-hotseat").addEventListener("click", function () {
@@ -794,6 +1056,20 @@ function watchRoom() {
   roomRef.on("value", function (snap) {
     var room = snap.val();
     if (!room) return;
+    if (room.gameType === "c4") {
+      if (room.game) {
+        var wasOverC = !!(CG.winner || CG.draw);
+        CG = normC4(room.game);
+        if ((CG.winner || CG.draw) && !wasOverC) haptic("win");
+      }
+      if (room.players) {
+        if (room.players.red && room.players.red.name) CG.names.red = room.players.red.name;
+        if (room.players.yellow && room.players.yellow.name) CG.names.yellow = room.players.yellow.name;
+        else if (!room.players.yellow) CG.names.yellow = "Waiting…";
+      }
+      syncC4UI();
+      return;
+    }
     if (room.game) {
       var wasOver = G.phase === "over";
       G = room.game;
@@ -822,6 +1098,7 @@ document.getElementById("btn-create").addEventListener("click", function () {
   G.msg = "Room created — send her the invite and she joins with one tap.";
   roomRef.set({
     createdAt: Date.now(),
+    gameType: "ludo",
     players: { red: { name: localName } },
     game: G
   }).then(function () {
@@ -829,37 +1106,51 @@ document.getElementById("btn-create").addEventListener("click", function () {
     watchRoom();
   }).catch(function () { homeErr.textContent = "Could not create the room. Check your connection and try again."; });
 });
+var c4HomeErr = document.getElementById("c4-home-err");
+function setJoinErr(t) {
+  homeErr.textContent = t;
+  if (c4HomeErr) c4HomeErr.textContent = t;
+}
 function joinRoom(code) {
-  homeErr.textContent = "";
+  setJoinErr("");
   if (!LIVE_READY || !db) {
     document.getElementById("live-notice").classList.add("show");
-    homeErr.textContent = "Live rooms are being set up — try pass-and-play below for now.";
+    document.getElementById("c4-live-notice").classList.add("show");
+    setJoinErr("Live rooms are being set up — try pass-and-play for now.");
     return;
   }
-  if (!code || code.length !== 4) { homeErr.textContent = "Enter the 4-letter room code."; return; }
+  if (!code || code.length !== 4) { setJoinErr("Enter the 4-letter room code."); return; }
   var ref = db.ref("rooms/" + code);
   ref.once("value").then(function (snap) {
     var room = snap.val();
-    if (!room) { homeErr.textContent = "No room with code " + code + " — check the code and try again."; return; }
+    if (!room) { setJoinErr("No room with code " + code + " — check the code and try again."); return; }
+    /* the room itself says which game it is — Ludo and Connect Four rooms never mix */
+    var isC4 = room.gameType === "c4";
+    function enter(role) {
+      roomCode = code; myRole = role; mode = "live"; roomRef = ref;
+      var chip = "Room <b>" + code + "</b> · you are " + (role === "red" ? "Red" : "Yellow");
+      if (isC4) {
+        if (room.game) CG = normC4(room.game);
+        enterGameC4(chip);
+      } else {
+        if (room.game) G = room.game;
+        enterGame(chip);
+      }
+      watchRoom();
+    }
     /* the room's creator reopening their own invite link re-enters as Red */
     if (room.players && room.players.red && room.players.red.name === localName &&
         !(room.players.yellow && room.players.yellow.name && room.players.yellow.name !== localName)) {
-      roomCode = code; myRole = "red"; mode = "live"; roomRef = ref;
-      if (room.game) G = room.game;
-      enterGame("Room <b>" + code + "</b> · you are Red");
-      watchRoom();
+      enter("red");
       return;
     }
     if (room.players && room.players.yellow && room.players.yellow.name && room.players.yellow.name !== localName) {
-      homeErr.textContent = "That room already has two players."; return;
+      setJoinErr("That room already has two players."); return;
     }
-    roomCode = code; myRole = "yellow"; mode = "live"; roomRef = ref;
     ref.child("players/yellow").set({ name: localName }).then(function () {
-      if (room.game) G = room.game;
-      enterGame("Room <b>" + code + "</b> · you are Yellow");
-      watchRoom();
-    });
-  }).catch(function () { homeErr.textContent = "Could not reach the game server. Try again."; });
+      enter("yellow");
+    }).catch(function () { setJoinErr("Could not join the room. Try again."); });
+  }).catch(function () { setJoinErr("Could not reach the game server. Try again."); });
 }
 document.getElementById("btn-join").addEventListener("click", function () {
   joinRoom(document.getElementById("join-code").value.trim().toUpperCase());
@@ -904,8 +1195,251 @@ function getInviteCode() {
   return m ? m[0] : null;
 }
 
+/* =====================================================================
+   CONNECT FOUR — 7 columns x 6 rows. grid is 42 cells, row 0 = top.
+   Same room plumbing as Ludo: /rooms/<CODE> with gameType "c4".
+   ===================================================================== */
+function freshC4(nameRed, nameYellow) {
+  var grid = [];
+  for (var i = 0; i < 42; i++) grid.push("");
+  return {
+    names: { red: nameRed, yellow: nameYellow },
+    grid: grid,
+    turn: "red",
+    winner: "",
+    draw: false,
+    winLine: [],
+    last: -1,
+    msg: ""
+  };
+}
+var CG = freshC4(localName, "Player 2");
+function normC4(g) {
+  var out = freshC4("Player 1", "Player 2");
+  if (!g) return out;
+  out.names = g.names || out.names;
+  if (g.grid) {
+    /* Firebase may hand the grid back as an object — rebuild a dense array */
+    for (var i = 0; i < 42; i++) out.grid[i] = g.grid[i] || "";
+  }
+  out.turn = g.turn || "red";
+  out.winner = g.winner || "";
+  out.draw = !!g.draw;
+  out.winLine = g.winLine || [];
+  out.last = (typeof g.last === "number") ? g.last : -1;
+  out.msg = g.msg || "";
+  return out;
+}
+function c4WinLine(grid, pl) {
+  var dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+  for (var r = 0; r < 6; r++) {
+    for (var c = 0; c < 7; c++) {
+      if (grid[r * 7 + c] !== pl) continue;
+      for (var d = 0; d < 4; d++) {
+        var dr = dirs[d][0], dc = dirs[d][1], cells = [r * 7 + c], ok = true;
+        for (var k = 1; k < 4; k++) {
+          var nr = r + dr * k, nc = c + dc * k;
+          if (nr < 0 || nr > 5 || nc < 0 || nc > 6 || grid[nr * 7 + nc] !== pl) { ok = false; break; }
+          cells.push(nr * 7 + nc);
+        }
+        if (ok) return cells;
+      }
+    }
+  }
+  return null;
+}
+function c4RoomReady() {
+  return !!(CG.names.red && CG.names.yellow && CG.names.yellow !== "Waiting…");
+}
+function c4CanPlay() {
+  if (CG.winner || CG.draw) return false;
+  if (mode === "live") {
+    if (!c4RoomReady()) return false;
+    return myRole === CG.turn;
+  }
+  return true;
+}
+
+/* ---------------- Connect Four board ---------------- */
+var c4BoardEl = document.getElementById("c4-board");
+var prevC4Last = -1;
+function buildC4Board() {
+  c4BoardEl.innerHTML = "";
+  for (var i = 0; i < 42; i++) {
+    var cell = document.createElement("div");
+    cell.className = "c4-cell";
+    cell.setAttribute("data-col", i % 7);
+    cell.addEventListener("click", function (e) {
+      doDrop(parseInt(e.currentTarget.getAttribute("data-col"), 10));
+    });
+    c4BoardEl.appendChild(cell);
+  }
+}
+function renderC4() {
+  var cells = c4BoardEl.children;
+  for (var i = 0; i < 42; i++) {
+    var cell = cells[i];
+    if (!cell) continue;
+    cell.innerHTML = "";
+    var v = CG.grid[i];
+    if (v) {
+      var disc = document.createElement("div");
+      disc.className = "c4-disc " + v;
+      if (CG.winLine && CG.winLine.indexOf(i) !== -1) disc.className += " win";
+      if (i === CG.last && CG.last !== prevC4Last) {
+        disc.className += " drop";
+        disc.style.setProperty("--fall", (-(Math.floor(i / 7) + 1) * 108) + "%");
+      }
+      cell.appendChild(disc);
+    }
+  }
+  prevC4Last = CG.last;
+}
+
+/* ---------------- Connect Four UI sync ---------------- */
+var c4BannerEl = document.getElementById("c4-banner");
+var c4LogEl = document.getElementById("c4-log");
+var c4Overlay = document.getElementById("win-overlay-c4");
+function syncC4UI() {
+  document.getElementById("c4-name-red").textContent = CG.names.red || "Player 1";
+  document.getElementById("c4-name-yellow").textContent = CG.names.yellow || "Player 2";
+  ["red", "yellow"].forEach(function (pl) {
+    var n = CG.grid.filter(function (v) { return v === pl; }).length;
+    document.getElementById("c4-meta-" + pl).textContent = n + (n === 1 ? " disc" : " discs") + " dropped";
+    var card = document.getElementById("c4-pcard-" + pl);
+    card.className = "pcard" + (CG.turn === pl && !CG.winner && !CG.draw ? " turn-" + pl : " dim");
+  });
+  c4BannerEl.className = "banner " + (CG.winner || CG.draw ? "" : CG.turn);
+  if (mode === "live" && !c4RoomReady()) {
+    c4BannerEl.textContent = myRole === "red"
+      ? "Waiting for her to join — send the invite below."
+      : "Joining the room…";
+  } else if (CG.winner) {
+    c4BannerEl.textContent = "🏆 " + CG.names[CG.winner] + " wins the game!";
+  } else if (CG.draw) {
+    c4BannerEl.textContent = "It's a draw — the board is full.";
+  } else if (!c4CanPlay()) {
+    c4BannerEl.textContent = CG.names[CG.turn] + " is playing…";
+  } else {
+    c4BannerEl.textContent = (mode === "hotseat" ? CG.names[CG.turn] + " — " : "") + "your turn. Tap a column.";
+  }
+  var invitePanel = document.getElementById("c4-invite-panel");
+  var showInvite = mode === "live" && myRole === "red" && !c4RoomReady() && !CG.winner && !CG.draw;
+  invitePanel.classList.toggle("show", !!showInvite);
+  if (showInvite) document.getElementById("c4-invite-code").textContent = roomCode || "····";
+  c4LogEl.textContent = CG.msg || "";
+  renderC4();
+  if (CG.winner || CG.draw) showC4Win();
+}
+function commitC4(extraMsg) {
+  if (extraMsg) CG.msg = extraMsg;
+  if (mode === "live" && roomRef) {
+    roomRef.child("game").set(CG).catch(function () {});
+  }
+  syncC4UI();
+}
+function doDrop(col) {
+  if (!c4CanPlay()) return;
+  var row = -1;
+  for (var r = 5; r >= 0; r--) {
+    if (!CG.grid[r * 7 + col]) { row = r; break; }
+  }
+  if (row < 0) return;
+  var me = CG.turn;
+  var idx = row * 7 + col;
+  CG.grid[idx] = me;
+  CG.last = idx;
+  haptic("move");
+  var line = c4WinLine(CG.grid, me);
+  if (line) {
+    CG.winner = me; CG.winLine = line;
+    commitC4(CG.names[me] + " connected four!");
+    return;
+  }
+  if (CG.grid.every(function (v) { return !!v; })) {
+    CG.draw = true;
+    commitC4("Board full — it's a draw.");
+    return;
+  }
+  CG.turn = other(me);
+  commitC4(CG.names[me] + " dropped a disc. " + CG.names[CG.turn] + " to play.");
+}
+
+/* ---------------- Connect Four win overlay ---------------- */
+function showC4Win() {
+  if (CG.draw) {
+    document.getElementById("c4-win-title").textContent = "It's a draw!";
+    document.getElementById("c4-win-sub").textContent = "The board filled up with no four in a row.";
+  } else {
+    document.getElementById("c4-win-title").textContent = CG.names[CG.winner] + " wins! 🎉";
+    document.getElementById("c4-win-sub").textContent = CG.names[CG.winner] + " connected four in a row.";
+  }
+  c4Overlay.classList.add("show");
+}
+document.getElementById("btn-c4-again").addEventListener("click", function () {
+  c4Overlay.classList.remove("show");
+  var ng = freshC4(CG.names.red, CG.names.yellow);
+  ng.msg = "New game — " + ng.names.red + " starts.";
+  CG = ng; commitC4(ng.msg);
+});
+document.getElementById("btn-c4-menu").addEventListener("click", function () {
+  c4Overlay.classList.remove("show"); leaveGame();
+});
+document.getElementById("btn-c4-leave").addEventListener("click", leaveGame);
+
+/* ---------------- Connect Four lobby actions ---------------- */
+document.getElementById("btn-c4-hotseat").addEventListener("click", function () {
+  mode = "hotseat"; myRole = null; roomCode = null;
+  CG = freshC4(localName === "Player 1" ? "Player 1" : localName, "Player 2");
+  CG.msg = CG.names.red + " starts — tap a column to drop.";
+  enterGameC4("Pass-and-play · one phone");
+});
+document.getElementById("btn-c4-create").addEventListener("click", function () {
+  c4HomeErr.textContent = "";
+  if (!LIVE_READY || !db) {
+    document.getElementById("c4-live-notice").classList.add("show");
+    c4HomeErr.textContent = "Live rooms are being set up — try pass-and-play below for now.";
+    return;
+  }
+  var code = genCode();
+  roomCode = code; myRole = "red"; mode = "live";
+  roomRef = db.ref("rooms/" + code);
+  CG = freshC4(localName, "Waiting…");
+  CG.msg = "Room created — send her the invite and she joins with one tap.";
+  roomRef.set({
+    createdAt: Date.now(),
+    gameType: "c4",
+    players: { red: { name: localName } },
+    game: CG
+  }).then(function () {
+    enterGameC4("Room <b>" + code + "</b> · you are Red");
+    watchRoom();
+  }).catch(function () { c4HomeErr.textContent = "Could not create the room. Check your connection and try again."; });
+});
+document.getElementById("btn-c4-join").addEventListener("click", function () {
+  joinRoom(document.getElementById("c4-join-code").value.trim().toUpperCase());
+});
+document.getElementById("btn-c4-invite").addEventListener("click", function () {
+  var link = inviteLink();
+  if (link) {
+    var share = "https://t.me/share/url?url=" + encodeURIComponent(link) +
+                "&text=" + encodeURIComponent("Play Connect Four with me! Tap to join my game:");
+    if (tg && tg.openTelegramLink) tg.openTelegramLink(share);
+    else window.open(share, "_blank");
+  } else {
+    var note = document.getElementById("c4-invite-note");
+    var text = "Play Connect Four with me! Open the Tiny Games app in Telegram, tap Join and use code " + roomCode + ".";
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        if (note) note.textContent = "Invite copied — paste it to her in Telegram and she can join from it.";
+      }).catch(function () { if (note) note.textContent = text; });
+    } else if (note) note.textContent = text;
+  }
+});
+
 /* ---------------- Boot ---------------- */
 buildBoard();
+buildC4Board();
 showDie(6);
 syncUI();
 var bootInvite = getInviteCode();
