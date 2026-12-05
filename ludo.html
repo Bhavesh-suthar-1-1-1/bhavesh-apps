@@ -148,10 +148,10 @@
   }
   .pcard .who{ display:flex; align-items:center; gap:8px; font-weight:700; font-size:15px; }
   .dot{ width:16px; height:16px; border-radius:50%; flex:none; box-shadow:inset 0 -2px 3px rgba(0,0,0,.25), 0 0 0 2px rgba(255,255,255,.7); }
-  .dot.red{ background:var(--red); } .dot.yellow{ background:var(--yellow); }
+  .dot.red{ background:var(--red); } .dot.yellow{ background:var(--yellow); } .dot.blue{ background:var(--blue); }
   .pcard .meta{ margin-top:5px; font-size:12.5px; color:var(--hint); }
   .pcard.turn-red{ border-color:var(--red); }
-  .pcard.turn-yellow{ border-color:var(--yellow); }
+  .pcard.turn-yellow{ border-color:var(--yellow); } .pcard.turn-blue{ border-color:var(--blue); }
   .pcard.dim{ opacity:.55; }
   .banner{
     text-align:center; font-size:15.5px; font-weight:700; padding:10px 12px; border-radius:10px;
@@ -159,7 +159,7 @@
     display:flex; align-items:center; justify-content:center;
   }
   .banner.red{ background:var(--red-soft); }
-  .banner.yellow{ background:var(--yellow-soft); }
+  .banner.yellow{ background:var(--yellow-soft); } .banner.blue{ background:#dbeeff; } @media (prefers-color-scheme: dark){ .banner.blue{ background:#1d3448; } }
 
   /* ---------- Invite panel (shown while waiting for partner) ---------- */
   .invite{
@@ -232,31 +232,28 @@
   .rules summary{ cursor:pointer; font-weight:700; color:var(--text); font-size:13.5px; padding:6px 0; }
   .rules ul{ margin:6px 0 0; padding-left:18px; }
 
-  /* ---------- Connect Four ---------- */
-  #screen-c4-home, #screen-c4-game{ display:none; }
+  /* ---------- Dots and Boxes ---------- */
+  #screen-dots-home, #screen-dots-game{ display:none; }
   .hero h1.small{ font-size:30px; letter-spacing:.06em; }
-  .c4-frame{
-    background:var(--surface); border:1px solid var(--line); border-radius:16px;
-    box-shadow:var(--card-shadow); padding:10px;
+  .dots-frame{
+    background:#fff8ec; border:2px solid #f0d9a8; border-radius:20px;
+    box-shadow:0 6px 20px rgba(60,40,0,.14); padding:10px;
   }
-  .c4-board{
-    background:var(--blue); border-radius:10px; padding:8px;
-    display:grid; grid-template-columns:repeat(7,1fr); gap:6px;
+  @media (prefers-color-scheme: dark){ .dots-frame{ background:#fff8ec; border-color:#f0d9a8; } }
+  .dots-board{ width:100%; aspect-ratio:1/1; display:block; border-radius:14px; overflow:hidden; background:#fffdf6; }
+  .dots-board svg{ display:block; width:100%; height:100%; }
+  .dots-scorebar{
+    display:flex; gap:10px; margin-bottom:10px;
   }
-  .c4-cell{
-    position:relative; aspect-ratio:1/1; border-radius:50%; background:var(--bg);
-    box-shadow:inset 0 2px 5px rgba(0,0,0,.3); cursor:pointer;
+  .dots-score{
+    flex:1; text-align:center; border-radius:999px; padding:9px 6px; font-weight:800; font-size:15px;
+    border:2px solid var(--line); background:var(--surface);
   }
-  .c4-disc{
-    position:absolute; inset:5%; border-radius:50%;
-    box-shadow:inset 0 -3px 5px rgba(0,0,0,.28), inset 0 2px 3px rgba(255,255,255,.45);
+  .dots-score.red{ color:#d92c2c; border-color:#f3a8a0; background:#ffe9e6; }
+  .dots-score.blue{ color:#1479b8; border-color:#9fd0f2; background:#e2f2ff; }
+  @media (prefers-color-scheme: dark){
+    .dots-score.red{ color:#ff9a8a; } .dots-score.blue{ color:#8ecfff; }
   }
-  .c4-disc.red{ background:radial-gradient(circle at 35% 30%, #f0665a, var(--red) 60%, var(--red-dark)); }
-  .c4-disc.yellow{ background:radial-gradient(circle at 35% 30%, #ffd35c, var(--yellow) 60%, #c07f0e); }
-  .c4-disc.drop{ animation:c4drop .38s ease-in; }
-  @keyframes c4drop{ from{ transform:translateY(var(--fall,-300%)); } to{ transform:translateY(0); } }
-  .c4-disc.win{ box-shadow:0 0 0 3px #fff, 0 0 14px 3px rgba(255,255,255,.85), inset 0 -3px 5px rgba(0,0,0,.28); }
-  @media (prefers-reduced-motion: reduce){ .c4-disc.drop{ animation:none; } }
 
   /* ---------- Win overlay ---------- */
   .overlay{
@@ -308,28 +305,25 @@
         <span class="game-go">Play</span>
       </button>
 
-      <button class="game-card" id="card-c4" type="button">
+      <button class="game-card" id="card-dots" type="button">
         <span class="motif" aria-hidden="true">
           <svg viewBox="0 0 60 60">
-            <rect x="3" y="3" width="54" height="54" rx="10" fill="#2f6fb4"/>
-            <circle cx="13.5" cy="15" r="4.6" fill="#fff" opacity=".9"/>
-            <circle cx="24.5" cy="15" r="4.6" fill="#fff" opacity=".9"/>
-            <circle cx="35.5" cy="15" r="4.6" fill="#fff" opacity=".9"/>
-            <circle cx="46.5" cy="15" r="4.6" fill="#fff" opacity=".9"/>
-            <circle cx="13.5" cy="30" r="4.6" fill="#fff" opacity=".9"/>
-            <circle cx="24.5" cy="30" r="4.6" fill="#fff" opacity=".9"/>
-            <circle cx="35.5" cy="30" r="4.6" fill="#e9a319"/>
-            <circle cx="46.5" cy="30" r="4.6" fill="#fff" opacity=".9"/>
-            <circle cx="13.5" cy="45" r="4.6" fill="#d93a2b"/>
-            <circle cx="24.5" cy="45" r="4.6" fill="#d93a2b"/>
-            <circle cx="35.5" cy="45" r="4.6" fill="#e9a319"/>
-            <circle cx="46.5" cy="45" r="4.6" fill="#d93a2b"/>
+            <rect x="3" y="3" width="54" height="54" rx="12" fill="#fff8ec"/>
+            <rect x="19" y="11" width="16" height="16" rx="3" fill="#ef4756"/>
+            <rect x="19" y="27" width="16" height="16" rx="3" fill="#38a8e0"/>
+            <path d="M11 19h8M35 19h8M11 35h8M35 35h8M19 11v-0M19 27v0" stroke="#3a3630" stroke-width="0" fill="none"/>
+            <path d="M19 11h16M19 27h16M19 43h16M11 19h8M35 19h8M11 35h8M35 35h8" stroke="#ef4756" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M19 11v32M35 11v32M11 19h8M11 35h8M43 19h-8M43 35h-8" stroke="#38a8e0" stroke-width="2.4" stroke-linecap="round" opacity=".85"/>
+            <circle cx="11" cy="11" r="3.2" fill="#2b2b33"/><circle cx="27" cy="11" r="3.2" fill="#2b2b33"/><circle cx="43" cy="11" r="3.2" fill="#2b2b33"/>
+            <circle cx="11" cy="27" r="3.2" fill="#2b2b33"/><circle cx="27" cy="27" r="3.2" fill="#2b2b33"/><circle cx="43" cy="27" r="3.2" fill="#2b2b33"/>
+            <circle cx="11" cy="43" r="3.2" fill="#2b2b33"/><circle cx="27" cy="43" r="3.2" fill="#2b2b33"/><circle cx="43" cy="43" r="3.2" fill="#2b2b33"/>
+            <circle cx="19" cy="19" r="3.2" fill="#2b2b33"/><circle cx="35" cy="19" r="3.2" fill="#2b2b33"/><circle cx="19" cy="35" r="3.2" fill="#2b2b33"/><circle cx="35" cy="35" r="3.2" fill="#2b2b33"/>
           </svg>
         </span>
         <span class="game-info">
-          <span class="game-name">Connect Four</span>
-          <span class="game-desc">Drop your discs and line up four before the other player does.</span>
-          <span class="game-meta">2 players · Live online · Pass-and-play</span>
+          <span class="game-name">Dots and Boxes</span>
+          <span class="game-desc">Join the dots, close a square to score. Most boxes at the end wins.</span>
+          <span class="game-meta">2 players · Red vs Blue · Live online · Pass-and-play</span>
         </span>
         <span class="game-go">Play</span>
       </button>
@@ -451,26 +445,26 @@
     </details>
   </section>
 
-  <!-- ======== CONNECT FOUR LOBBY ======== -->
-  <section id="screen-c4-home">
-    <button class="back-btn" id="btn-c4-back-hub" type="button">← All games</button>
+  <!-- ======== DOTS AND BOXES LOBBY ======== -->
+  <section id="screen-dots-home">
+    <button class="back-btn" id="btn-dots-back-hub" type="button">← All games</button>
     <div class="hero">
       <div class="hero-dice"><span class="d-red"></span><span class="d-yel"></span></div>
-      <h1 class="small">Connect Four</h1>
-      <p>Drop your discs into the grid — first to line up four in a row wins.</p>
+      <h1 class="small">Dots and Boxes</h1>
+      <p>Take turns joining two dots. Close a square to score a point — and go again.</p>
     </div>
 
     <div class="card">
       <h2>Play live together</h2>
       <p class="sub">Tap Create a room, then send her the invite — she taps it and she's in. You play on your own phones, moves appear on both screens at the same time. No codes to type; the 4-letter code below is only a backup.</p>
-      <button class="btn" id="btn-c4-create">Create a room</button>
+      <button class="btn" id="btn-dots-create">Create a room</button>
       <div class="join-label">Got a backup code instead?</div>
       <div class="join-row">
-        <input id="c4-join-code" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" />
-        <button class="btn" id="btn-c4-join">Join</button>
+        <input id="dots-join-code" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" />
+        <button class="btn" id="btn-dots-join">Join</button>
       </div>
-      <div class="notice" id="c4-live-notice">Live rooms are being set up right now — the connection details land in a moment. Until then, pass-and-play below works fully.</div>
-      <div class="err" id="c4-home-err"></div>
+      <div class="notice" id="dots-live-notice">Live rooms are being set up right now — the connection details land in a moment. Until then, pass-and-play below works fully.</div>
+      <div class="err" id="dots-home-err"></div>
     </div>
 
     <div class="divider">or</div>
@@ -478,44 +472,49 @@
     <div class="card">
       <h2>Play on this phone</h2>
       <p class="sub">Both players on one screen — take turns and pass the phone after each move.</p>
-      <button class="btn secondary" id="btn-c4-hotseat">Start pass-and-play</button>
+      <button class="btn secondary" id="btn-dots-hotseat">Start pass-and-play</button>
     </div>
   </section>
 
-  <!-- ======== CONNECT FOUR GAME ======== -->
-  <section id="screen-c4-game">
+  <!-- ======== DOTS AND BOXES GAME ======== -->
+  <section id="screen-dots-game">
     <div class="topbar">
-      <span class="room-chip" id="c4-room-chip">Pass-and-play</span>
-      <button class="leave-btn" id="btn-c4-leave">Leave game</button>
+      <span class="room-chip" id="dots-room-chip">Pass-and-play</span>
+      <button class="leave-btn" id="btn-dots-leave">Leave game</button>
     </div>
     <div class="players">
-      <div class="pcard" id="c4-pcard-red">
-        <div class="who"><span class="dot red"></span><span id="c4-name-red">Player 1</span></div>
-        <div class="meta" id="c4-meta-red">0 discs dropped</div>
+      <div class="pcard" id="dots-pcard-red">
+        <div class="who"><span class="dot red"></span><span id="dots-name-red">Player 1</span></div>
+        <div class="meta" id="dots-meta-red">0 boxes</div>
       </div>
-      <div class="pcard" id="c4-pcard-yellow">
-        <div class="who"><span class="dot yellow"></span><span id="c4-name-yellow">Player 2</span></div>
-        <div class="meta" id="c4-meta-yellow">0 discs dropped</div>
+      <div class="pcard" id="dots-pcard-blue">
+        <div class="who"><span class="dot blue"></span><span id="dots-name-blue">Player 2</span></div>
+        <div class="meta" id="dots-meta-blue">0 boxes</div>
       </div>
     </div>
-    <div class="banner" id="c4-banner">Setting up…</div>
-    <div class="invite" id="c4-invite-panel">
+    <div class="banner" id="dots-banner">Setting up…</div>
+    <div class="invite" id="dots-invite-panel">
       <div class="invite-title">Your room is ready</div>
       <p>Send her the invite — one tap and she's in the game. No code to type.</p>
-      <button class="btn" id="btn-c4-invite">Send invite</button>
-      <div class="invite-code">Backup code<b id="c4-invite-code">····</b></div>
-      <div class="invite-note" id="c4-invite-note"></div>
+      <button class="btn" id="btn-dots-invite">Send invite</button>
+      <div class="invite-code">Backup code<b id="dots-invite-code">····</b></div>
+      <div class="invite-note" id="dots-invite-note"></div>
     </div>
-    <div class="c4-frame">
-      <div class="c4-board" id="c4-board"></div>
+    <div class="dots-scorebar">
+      <div class="dots-score red" id="dots-score-red">Red · 0</div>
+      <div class="dots-score blue" id="dots-score-blue">Blue · 0</div>
     </div>
-    <div class="log" id="c4-log"></div>
+    <div class="dots-frame">
+      <div class="dots-board" id="dots-board"></div>
+    </div>
+    <div class="log" id="dots-log"></div>
     <details class="rules">
       <summary>How it works</summary>
       <ul>
-        <li>Red plays first. Tap a column to drop your disc — it falls to the lowest free slot.</li>
-        <li>First to connect four discs in a row — across, down, or diagonal — wins.</li>
-        <li>If the board fills up with no four in a row, it's a draw.</li>
+        <li>Red plays first, Blue second. Tap a line between two neighbouring dots to claim it — it turns your colour.</li>
+        <li>Complete the fourth side of a square and that box is yours — 1 point, and you take another turn.</li>
+        <li>The board has 16 boxes. When all of them are filled, the player with the most boxes wins.</li>
+        <li>Level scores at the end is a draw.</li>
       </ul>
     </details>
   </section>
@@ -531,13 +530,13 @@
   </div>
 </div>
 
-<div class="overlay" id="win-overlay-c4">
+<div class="overlay" id="win-overlay-dots">
   <div class="win-card">
     <div class="trophy">🏆</div>
-    <h2 id="c4-win-title">Red wins!</h2>
-    <p id="c4-win-sub">Four in a row.</p>
-    <button class="btn" id="btn-c4-again">Play again</button>
-    <button class="btn secondary" id="btn-c4-menu">Back to menu</button>
+    <h2 id="dots-win-title">Red wins!</h2>
+    <p id="dots-win-sub">Most boxes wins.</p>
+    <button class="btn" id="btn-dots-again">Play again</button>
+    <button class="btn secondary" id="btn-dots-menu">Back to menu</button>
   </div>
 </div>
 
@@ -994,25 +993,25 @@ document.getElementById("btn-menu").addEventListener("click", function () {
 var hubEl = document.getElementById("screen-hub");
 var homeEl = document.getElementById("screen-home");
 var gameEl = document.getElementById("screen-game");
-var c4HomeEl = document.getElementById("screen-c4-home");
-var c4GameEl = document.getElementById("screen-c4-game");
+var dotsHomeEl = document.getElementById("screen-dots-home");
+var dotsGameEl = document.getElementById("screen-dots-game");
 function hideScreens() {
-  [hubEl, homeEl, gameEl, c4HomeEl, c4GameEl].forEach(function (el) { el.style.display = "none"; });
+  [hubEl, homeEl, gameEl, dotsHomeEl, dotsGameEl].forEach(function (el) { el.style.display = "none"; });
 }
 function showHub() { hideScreens(); hubEl.style.display = "block"; window.scrollTo(0, 0); }
 function showLobby() { hideScreens(); homeEl.style.display = "block"; window.scrollTo(0, 0); }
-function showC4Lobby() { hideScreens(); c4HomeEl.style.display = "block"; window.scrollTo(0, 0); }
+function showDotsLobby() { hideScreens(); dotsHomeEl.style.display = "block"; window.scrollTo(0, 0); }
 document.getElementById("card-ludo").addEventListener("click", showLobby);
-document.getElementById("card-c4").addEventListener("click", showC4Lobby);
+document.getElementById("card-dots").addEventListener("click", showDotsLobby);
 document.getElementById("btn-back-hub").addEventListener("click", showHub);
-document.getElementById("btn-c4-back-hub").addEventListener("click", showHub);
+document.getElementById("btn-dots-back-hub").addEventListener("click", showHub);
 var homeErr = document.getElementById("home-err");
 document.getElementById("hello").innerHTML =
   tg ? "Signed in as <strong></strong> — your name shows on your side of the board." : "";
 if (tg) document.querySelector("#hello strong").textContent = localName;
 if (!LIVE_READY) {
   document.getElementById("live-notice").classList.add("show");
-  document.getElementById("c4-live-notice").classList.add("show");
+  document.getElementById("dots-live-notice").classList.add("show");
 }
 
 function enterGame(chipText) {
@@ -1021,18 +1020,18 @@ function enterGame(chipText) {
   window.scrollTo(0, 0);
   syncUI();
 }
-function enterGameC4(chipText) {
-  document.getElementById("c4-room-chip").innerHTML = chipText;
-  hideScreens(); c4GameEl.style.display = "block";
+function enterGameDots(chipText) {
+  document.getElementById("dots-room-chip").innerHTML = chipText;
+  hideScreens(); dotsGameEl.style.display = "block";
   window.scrollTo(0, 0);
-  syncC4UI();
+  syncDotsUI();
 }
 function leaveGame() {
   if (roomRef) { try { roomRef.off(); } catch (e) {} roomRef = null; }
   roomCode = null; myRole = null;
   showHub();
   overlay.classList.remove("show");
-  document.getElementById("win-overlay-c4").classList.remove("show");
+  document.getElementById("win-overlay-dots").classList.remove("show");
 }
 document.getElementById("btn-leave").addEventListener("click", leaveGame);
 document.getElementById("btn-hotseat").addEventListener("click", function () {
@@ -1056,18 +1055,19 @@ function watchRoom() {
   roomRef.on("value", function (snap) {
     var room = snap.val();
     if (!room) return;
-    if (room.gameType === "c4") {
+    if (room.gameType === "dots") {
       if (room.game) {
-        var wasOverC = !!(CG.winner || CG.draw);
-        CG = normC4(room.game);
-        if ((CG.winner || CG.draw) && !wasOverC) haptic("win");
+        var wasOverD = !!DG.over;
+        DG = normDots(room.game);
+        if (DG.over && !wasOverD) haptic("win");
       }
       if (room.players) {
-        if (room.players.red && room.players.red.name) CG.names.red = room.players.red.name;
-        if (room.players.yellow && room.players.yellow.name) CG.names.yellow = room.players.yellow.name;
-        else if (!room.players.yellow) CG.names.yellow = "Waiting…";
+        if (room.players.red && room.players.red.name) DG.names.red = room.players.red.name;
+        if (room.players.blue && room.players.blue.name) DG.names.blue = room.players.blue.name;
+        else if (room.players.yellow && room.players.yellow.name) DG.names.blue = room.players.yellow.name;
+        else if (!room.players.blue && !room.players.yellow) DG.names.blue = "Waiting\u2026";
       }
-      syncC4UI();
+      syncDotsUI();
       return;
     }
     if (room.game) {
@@ -1106,16 +1106,16 @@ document.getElementById("btn-create").addEventListener("click", function () {
     watchRoom();
   }).catch(function () { homeErr.textContent = "Could not create the room. Check your connection and try again."; });
 });
-var c4HomeErr = document.getElementById("c4-home-err");
+var dotsHomeErr = document.getElementById("dots-home-err");
 function setJoinErr(t) {
   homeErr.textContent = t;
-  if (c4HomeErr) c4HomeErr.textContent = t;
+  if (dotsHomeErr) dotsHomeErr.textContent = t;
 }
 function joinRoom(code) {
   setJoinErr("");
   if (!LIVE_READY || !db) {
     document.getElementById("live-notice").classList.add("show");
-    document.getElementById("c4-live-notice").classList.add("show");
+    document.getElementById("dots-live-notice").classList.add("show");
     setJoinErr("Live rooms are being set up — try pass-and-play for now.");
     return;
   }
@@ -1124,14 +1124,14 @@ function joinRoom(code) {
   ref.once("value").then(function (snap) {
     var room = snap.val();
     if (!room) { setJoinErr("No room with code " + code + " — check the code and try again."); return; }
-    /* the room itself says which game it is — Ludo and Connect Four rooms never mix */
-    var isC4 = room.gameType === "c4";
+    /* the room itself says which game it is — Ludo and Dots rooms never mix */
+    var isDots = room.gameType === "dots";
     function enter(role) {
       roomCode = code; myRole = role; mode = "live"; roomRef = ref;
-      var chip = "Room <b>" + code + "</b> · you are " + (role === "red" ? "Red" : "Yellow");
-      if (isC4) {
-        if (room.game) CG = normC4(room.game);
-        enterGameC4(chip);
+      var chip = "Room <b>" + code + "</b> · you are " + (role === "red" ? "Red" : (isDots ? "Blue" : "Yellow"));
+      if (isDots) {
+        if (room.game) DG = normDots(room.game);
+        enterGameDots(chip);
       } else {
         if (room.game) G = room.game;
         enterGame(chip);
@@ -1139,16 +1139,19 @@ function joinRoom(code) {
       watchRoom();
     }
     /* the room's creator reopening their own invite link re-enters as Red */
+    var slot2 = isDots ? "blue" : "yellow";
+    var slot2Name = room.players && room.players[slot2] && room.players[slot2].name;
+    if (!slot2Name && isDots && room.players && room.players.yellow) slot2Name = room.players.yellow.name;
     if (room.players && room.players.red && room.players.red.name === localName &&
-        !(room.players.yellow && room.players.yellow.name && room.players.yellow.name !== localName)) {
+        !(slot2Name && slot2Name !== localName)) {
       enter("red");
       return;
     }
-    if (room.players && room.players.yellow && room.players.yellow.name && room.players.yellow.name !== localName) {
+    if (slot2Name && slot2Name !== localName) {
       setJoinErr("That room already has two players."); return;
     }
-    ref.child("players/yellow").set({ name: localName }).then(function () {
-      enter("yellow");
+    ref.child("players/" + slot2).set({ name: localName }).then(function () {
+      enter(slot2);
     }).catch(function () { setJoinErr("Could not join the room. Try again."); });
   }).catch(function () { setJoinErr("Could not reach the game server. Try again."); });
 }
@@ -1196,242 +1199,317 @@ function getInviteCode() {
 }
 
 /* =====================================================================
-   CONNECT FOUR — 7 columns x 6 rows. grid is 42 cells, row 0 = top.
-   Same room plumbing as Ludo: /rooms/<CODE> with gameType "c4".
+   DOTS AND BOXES — 5x5 dots, 4x4 = 16 boxes.
+   h: 20 horizontal edges (5 rows x 4), v: 20 vertical edges (4 rows x 5),
+   boxes: 16 owners. Same room plumbing as Ludo: /rooms/<CODE>, gameType "dots".
    ===================================================================== */
-function freshC4(nameRed, nameYellow) {
-  var grid = [];
-  for (var i = 0; i < 42; i++) grid.push("");
+function freshDots(nameRed, nameBlue) {
+  var h = [], v = [], boxes = [];
+  for (var i = 0; i < 20; i++) { h.push(""); v.push(""); }
+  for (var j = 0; j < 16; j++) boxes.push("");
   return {
-    names: { red: nameRed, yellow: nameYellow },
-    grid: grid,
+    names: { red: nameRed, blue: nameBlue },
+    h: h, v: v, boxes: boxes,
     turn: "red",
+    scores: { red: 0, blue: 0 },
     winner: "",
-    draw: false,
-    winLine: [],
-    last: -1,
+    over: false,
     msg: ""
   };
 }
-var CG = freshC4(localName, "Player 2");
-function normC4(g) {
-  var out = freshC4("Player 1", "Player 2");
+var DG = freshDots(localName, "Player 2");
+function normDots(g) {
+  var out = freshDots("Player 1", "Player 2");
   if (!g) return out;
-  out.names = g.names || out.names;
-  if (g.grid) {
-    /* Firebase may hand the grid back as an object — rebuild a dense array */
-    for (var i = 0; i < 42; i++) out.grid[i] = g.grid[i] || "";
-  }
+  out.names = g.names ? { red: g.names.red || out.names.red, blue: g.names.blue || g.names.yellow || out.names.blue } : out.names;
+  if (g.h) for (var i = 0; i < 20; i++) out.h[i] = g.h[i] || "";
+  if (g.v) for (var k = 0; k < 20; k++) out.v[k] = g.v[k] || "";
+  if (g.boxes) for (var j = 0; j < 16; j++) out.boxes[j] = g.boxes[j] || "";
   out.turn = g.turn || "red";
+  out.scores = g.scores ? { red: g.scores.red || 0, blue: (typeof g.scores.blue === "number" ? g.scores.blue : (g.scores.yellow || 0)) } : { red: 0, blue: 0 };
+  /* migrate boxes saved as yellow in an earlier build */
+  for (var m = 0; m < 16; m++) if (out.boxes[m] === "yellow") out.boxes[m] = "blue";
+  for (var m2 = 0; m2 < 20; m2++) { if (out.h[m2] === "yellow") out.h[m2] = "blue"; if (out.v[m2] === "yellow") out.v[m2] = "blue"; }
+  if (typeof out.scores.red !== "number") out.scores.red = out.boxes.filter(function(x){return x==="red";}).length;
+  if (typeof out.scores.blue !== "number") out.scores.blue = out.boxes.filter(function(x){return x==="blue";}).length;
   out.winner = g.winner || "";
-  out.draw = !!g.draw;
-  out.winLine = g.winLine || [];
-  out.last = (typeof g.last === "number") ? g.last : -1;
+  out.over = !!g.over;
   out.msg = g.msg || "";
   return out;
 }
-function c4WinLine(grid, pl) {
-  var dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
-  for (var r = 0; r < 6; r++) {
-    for (var c = 0; c < 7; c++) {
-      if (grid[r * 7 + c] !== pl) continue;
-      for (var d = 0; d < 4; d++) {
-        var dr = dirs[d][0], dc = dirs[d][1], cells = [r * 7 + c], ok = true;
-        for (var k = 1; k < 4; k++) {
-          var nr = r + dr * k, nc = c + dc * k;
-          if (nr < 0 || nr > 5 || nc < 0 || nc > 6 || grid[nr * 7 + nc] !== pl) { ok = false; break; }
-          cells.push(nr * 7 + nc);
-        }
-        if (ok) return cells;
-      }
-    }
-  }
-  return null;
+function hIdx(r, c) { return r * 4 + c; }
+function vIdx(r, c) { return r * 5 + c; }
+function boxIdx(br, bc) { return br * 4 + bc; }
+function boxComplete(br, bc) {
+  return DG.h[hIdx(br, bc)] && DG.h[hIdx(br + 1, bc)] && DG.v[vIdx(br, bc)] && DG.v[vIdx(br, bc + 1)];
 }
-function c4RoomReady() {
-  return !!(CG.names.red && CG.names.yellow && CG.names.yellow !== "Waiting…");
+function dotsOther(pl) { return pl === "red" ? "blue" : "red"; }
+function dotsRoomReady() {
+  return !!(DG.names.red && DG.names.blue && DG.names.blue !== "Waiting\u2026");
 }
-function c4CanPlay() {
-  if (CG.winner || CG.draw) return false;
+function dotsCanPlay() {
+  if (DG.over) return false;
   if (mode === "live") {
-    if (!c4RoomReady()) return false;
-    return myRole === CG.turn;
+    if (!dotsRoomReady()) return false;
+    return myRole === DG.turn;
   }
   return true;
 }
 
-/* ---------------- Connect Four board ---------------- */
-var c4BoardEl = document.getElementById("c4-board");
-var prevC4Last = -1;
-function buildC4Board() {
-  c4BoardEl.innerHTML = "";
-  for (var i = 0; i < 42; i++) {
-    var cell = document.createElement("div");
-    cell.className = "c4-cell";
-    cell.setAttribute("data-col", i % 7);
-    cell.addEventListener("click", function (e) {
-      doDrop(parseInt(e.currentTarget.getAttribute("data-col"), 10));
-    });
-    c4BoardEl.appendChild(cell);
-  }
-}
-function renderC4() {
-  var cells = c4BoardEl.children;
-  for (var i = 0; i < 42; i++) {
-    var cell = cells[i];
-    if (!cell) continue;
-    cell.innerHTML = "";
-    var v = CG.grid[i];
-    if (v) {
-      var disc = document.createElement("div");
-      disc.className = "c4-disc " + v;
-      if (CG.winLine && CG.winLine.indexOf(i) !== -1) disc.className += " win";
-      if (i === CG.last && CG.last !== prevC4Last) {
-        disc.className += " drop";
-        disc.style.setProperty("--fall", (-(Math.floor(i / 7) + 1) * 108) + "%");
-      }
-      cell.appendChild(disc);
+/* ---------------- Dots and Boxes board (SVG) ---------------- */
+var dotsBoardEl = document.getElementById("dots-board");
+var SVGNS = "http://www.w3.org/2000/svg";
+function dotPos(i) { return 44 + i * 78; } /* 5 dots across 400 viewBox */
+function renderDots() {
+  dotsBoardEl.innerHTML = "";
+  var svg = document.createElementNS(SVGNS, "svg");
+  svg.setAttribute("viewBox", "0 0 400 400");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "Dots and Boxes board");
+  var bgRect = document.createElementNS(SVGNS, "rect");
+  bgRect.setAttribute("x", "0"); bgRect.setAttribute("y", "0");
+  bgRect.setAttribute("width", "400"); bgRect.setAttribute("height", "400");
+  bgRect.setAttribute("fill", "#fffdf6");
+  svg.appendChild(bgRect);
+  var can = dotsCanPlay();
+  var turnColor = DG.turn === "red" ? "#ef4756" : "#38a8e0";
+  /* boxes fill + initial */
+  for (var br = 0; br < 4; br++) {
+    for (var bc = 0; bc < 4; bc++) {
+      var owner = DG.boxes[boxIdx(br, bc)];
+      if (!owner) continue;
+      var rect = document.createElementNS(SVGNS, "rect");
+      rect.setAttribute("x", dotPos(bc) + 5); rect.setAttribute("y", dotPos(br) + 5);
+      rect.setAttribute("width", 68); rect.setAttribute("height", 68);
+      rect.setAttribute("rx", 10);
+      rect.setAttribute("fill", owner === "red" ? "#ef4756" : "#38a8e0");
+      rect.setAttribute("stroke", owner === "red" ? "#d92c3a" : "#1f8fd0");
+      rect.setAttribute("stroke-width", "2");
+      svg.appendChild(rect);
+      var shine = document.createElementNS(SVGNS, "rect");
+      shine.setAttribute("x", dotPos(bc) + 13); shine.setAttribute("y", dotPos(br) + 11);
+      shine.setAttribute("width", 30); shine.setAttribute("height", 14);
+      shine.setAttribute("rx", 7); shine.setAttribute("fill", "#ffffff"); shine.setAttribute("opacity", "0.28");
+      svg.appendChild(shine);
     }
   }
-  prevC4Last = CG.last;
+  /* claimed edges */
+  function drawEdge(x1, y1, x2, y2, owner) {
+    var ln = document.createElementNS(SVGNS, "line");
+    ln.setAttribute("x1", x1); ln.setAttribute("y1", y1);
+    ln.setAttribute("x2", x2); ln.setAttribute("y2", y2);
+    ln.setAttribute("stroke", owner === "red" ? "#ef4756" : "#38a8e0");
+    ln.setAttribute("stroke-width", "8"); ln.setAttribute("stroke-linecap", "round");
+    svg.appendChild(ln);
+  }
+  var r, c, idx;
+  for (r = 0; r < 5; r++) for (c = 0; c < 4; c++) {
+    idx = hIdx(r, c);
+    if (DG.h[idx]) drawEdge(dotPos(c), dotPos(r), dotPos(c + 1), dotPos(r), DG.h[idx]);
+  }
+  for (r = 0; r < 4; r++) for (c = 0; c < 5; c++) {
+    idx = vIdx(r, c);
+    if (DG.v[idx]) drawEdge(dotPos(c), dotPos(r), dotPos(c), dotPos(r + 1), DG.v[idx]);
+  }
+  /* unclaimed edges: faint guide + fat tap target */
+  function hitEdge(x1, y1, x2, y2, type, edgeIdx) {
+    var guide = document.createElementNS(SVGNS, "line");
+    guide.setAttribute("x1", x1); guide.setAttribute("y1", y1);
+    guide.setAttribute("x2", x2); guide.setAttribute("y2", y2);
+    guide.setAttribute("stroke", "rgba(60,55,45,.22)");
+    guide.setAttribute("stroke-width", "3"); guide.setAttribute("stroke-linecap", "round");
+    guide.setAttribute("stroke-dasharray", "2 7");
+    svg.appendChild(guide);
+    var hit = document.createElementNS(SVGNS, "line");
+    hit.setAttribute("x1", x1); hit.setAttribute("y1", y1);
+    hit.setAttribute("x2", x2); hit.setAttribute("y2", y2);
+    hit.setAttribute("stroke", "transparent"); hit.setAttribute("stroke-width", "30");
+    hit.setAttribute("stroke-linecap", "round");
+    if (can) {
+      hit.style.cursor = "pointer";
+      (function (tp, ei) {
+        hit.addEventListener("click", function () { doClaim(tp, ei); });
+      })(type, edgeIdx);
+    }
+    svg.appendChild(hit);
+  }
+  for (r = 0; r < 5; r++) for (c = 0; c < 4; c++) {
+    idx = hIdx(r, c);
+    if (!DG.h[idx]) hitEdge(dotPos(c), dotPos(r), dotPos(c + 1), dotPos(r), "h", idx);
+  }
+  for (r = 0; r < 4; r++) for (c = 0; c < 5; c++) {
+    idx = vIdx(r, c);
+    if (!DG.v[idx]) hitEdge(dotPos(c), dotPos(r), dotPos(c), dotPos(r + 1), "v", idx);
+  }
+  /* dots on top */
+  for (r = 0; r < 5; r++) for (c = 0; c < 5; c++) {
+    var cir = document.createElementNS(SVGNS, "circle");
+    cir.setAttribute("cx", dotPos(c)); cir.setAttribute("cy", dotPos(r));
+    cir.setAttribute("r", "10.5");
+    cir.setAttribute("fill", "#2b2b33");
+    cir.setAttribute("stroke", "#fff"); cir.setAttribute("stroke-width", "2.5");
+    svg.appendChild(cir);
+  }
+  dotsBoardEl.appendChild(svg);
 }
 
-/* ---------------- Connect Four UI sync ---------------- */
-var c4BannerEl = document.getElementById("c4-banner");
-var c4LogEl = document.getElementById("c4-log");
-var c4Overlay = document.getElementById("win-overlay-c4");
-function syncC4UI() {
-  document.getElementById("c4-name-red").textContent = CG.names.red || "Player 1";
-  document.getElementById("c4-name-yellow").textContent = CG.names.yellow || "Player 2";
-  ["red", "yellow"].forEach(function (pl) {
-    var n = CG.grid.filter(function (v) { return v === pl; }).length;
-    document.getElementById("c4-meta-" + pl).textContent = n + (n === 1 ? " disc" : " discs") + " dropped";
-    var card = document.getElementById("c4-pcard-" + pl);
-    card.className = "pcard" + (CG.turn === pl && !CG.winner && !CG.draw ? " turn-" + pl : " dim");
+/* ---------------- Dots and Boxes UI sync ---------------- */
+var dotsBannerEl = document.getElementById("dots-banner");
+var dotsLogEl = document.getElementById("dots-log");
+var dotsOverlay = document.getElementById("win-overlay-dots");
+function syncDotsUI() {
+  document.getElementById("dots-name-red").textContent = DG.names.red || "Player 1";
+  document.getElementById("dots-name-blue").textContent = DG.names.blue || "Player 2";
+  var sr = DG.boxes.filter(function (x) { return x === "red"; }).length;
+  var sy = DG.boxes.filter(function (x) { return x === "blue"; }).length;
+  DG.scores = { red: sr, blue: sy };
+  document.getElementById("dots-meta-red").textContent = sr + (sr === 1 ? " box" : " boxes");
+  document.getElementById("dots-meta-blue").textContent = sy + (sy === 1 ? " box" : " boxes");
+  document.getElementById("dots-score-red").textContent = (DG.names.red || "Red") + " · " + sr;
+  document.getElementById("dots-score-blue").textContent = (DG.names.blue || "Blue") + " · " + sy;
+  ["red", "blue"].forEach(function (pl) {
+    var card = document.getElementById("dots-pcard-" + pl);
+    card.className = "pcard" + (DG.turn === pl && !DG.over ? " turn-" + pl : " dim");
   });
-  c4BannerEl.className = "banner " + (CG.winner || CG.draw ? "" : CG.turn);
-  if (mode === "live" && !c4RoomReady()) {
-    c4BannerEl.textContent = myRole === "red"
-      ? "Waiting for her to join — send the invite below."
-      : "Joining the room…";
-  } else if (CG.winner) {
-    c4BannerEl.textContent = "🏆 " + CG.names[CG.winner] + " wins the game!";
-  } else if (CG.draw) {
-    c4BannerEl.textContent = "It's a draw — the board is full.";
-  } else if (!c4CanPlay()) {
-    c4BannerEl.textContent = CG.names[CG.turn] + " is playing…";
+  var filled = sr + sy;
+  dotsBannerEl.className = "banner " + (DG.over ? "" : DG.turn);
+  if (mode === "live" && !dotsRoomReady()) {
+    dotsBannerEl.textContent = myRole === "red"
+      ? "Waiting for her to join \u2014 send the invite below."
+      : "Joining the room\u2026";
+  } else if (DG.over) {
+    dotsBannerEl.textContent = DG.winner === "draw"
+      ? "It's a draw \u2014 " + sr + " boxes each!"
+      : "\uD83C\uDFC6 " + DG.names[DG.winner] + " wins " + Math.max(sr, sy) + "\u2013" + Math.min(sr, sy) + "!";
+  } else if (!dotsCanPlay()) {
+    dotsBannerEl.textContent = DG.names[DG.turn] + " is playing\u2026";
   } else {
-    c4BannerEl.textContent = (mode === "hotseat" ? CG.names[CG.turn] + " — " : "") + "your turn. Tap a column.";
+    dotsBannerEl.textContent = (mode === "hotseat" ? DG.names[DG.turn] + " \u2014 " : "") + "your turn. Tap a line. (" + filled + "/16 boxes)";
   }
-  var invitePanel = document.getElementById("c4-invite-panel");
-  var showInvite = mode === "live" && myRole === "red" && !c4RoomReady() && !CG.winner && !CG.draw;
+  var invitePanel = document.getElementById("dots-invite-panel");
+  var showInvite = mode === "live" && myRole === "red" && !dotsRoomReady() && !DG.over;
   invitePanel.classList.toggle("show", !!showInvite);
-  if (showInvite) document.getElementById("c4-invite-code").textContent = roomCode || "····";
-  c4LogEl.textContent = CG.msg || "";
-  renderC4();
-  if (CG.winner || CG.draw) showC4Win();
+  if (showInvite) document.getElementById("dots-invite-code").textContent = roomCode || "\u00B7\u00B7\u00B7\u00B7";
+  dotsLogEl.textContent = DG.msg || "";
+  renderDots();
+  if (DG.over) showDotsWin();
 }
-function commitC4(extraMsg) {
-  if (extraMsg) CG.msg = extraMsg;
+function commitDots(extraMsg) {
+  if (extraMsg) DG.msg = extraMsg;
   if (mode === "live" && roomRef) {
-    roomRef.child("game").set(CG).catch(function () {});
+    roomRef.child("game").set(DG).catch(function () {});
   }
-  syncC4UI();
+  syncDotsUI();
 }
-function doDrop(col) {
-  if (!c4CanPlay()) return;
-  var row = -1;
-  for (var r = 5; r >= 0; r--) {
-    if (!CG.grid[r * 7 + col]) { row = r; break; }
-  }
-  if (row < 0) return;
-  var me = CG.turn;
-  var idx = row * 7 + col;
-  CG.grid[idx] = me;
-  CG.last = idx;
+function doClaim(type, idx) {
+  if (!dotsCanPlay()) return;
+  if (type === "h") { if (DG.h[idx]) return; } else { if (DG.v[idx]) return; }
+  var me = DG.turn;
+  if (type === "h") DG.h[idx] = me; else DG.v[idx] = me;
   haptic("move");
-  var line = c4WinLine(CG.grid, me);
-  if (line) {
-    CG.winner = me; CG.winLine = line;
-    commitC4(CG.names[me] + " connected four!");
-    return;
-  }
-  if (CG.grid.every(function (v) { return !!v; })) {
-    CG.draw = true;
-    commitC4("Board full — it's a draw.");
-    return;
-  }
-  CG.turn = other(me);
-  commitC4(CG.names[me] + " dropped a disc. " + CG.names[CG.turn] + " to play.");
-}
-
-/* ---------------- Connect Four win overlay ---------------- */
-function showC4Win() {
-  if (CG.draw) {
-    document.getElementById("c4-win-title").textContent = "It's a draw!";
-    document.getElementById("c4-win-sub").textContent = "The board filled up with no four in a row.";
+  /* which boxes touch this edge? */
+  var candidates = [];
+  if (type === "h") {
+    var hr = Math.floor(idx / 4), hc = idx % 4;
+    if (hr > 0) candidates.push([hr - 1, hc]);
+    if (hr < 4) candidates.push([hr, hc]);
   } else {
-    document.getElementById("c4-win-title").textContent = CG.names[CG.winner] + " wins! 🎉";
-    document.getElementById("c4-win-sub").textContent = CG.names[CG.winner] + " connected four in a row.";
+    var vr = Math.floor(idx / 5), vc = idx % 5;
+    if (vc > 0) candidates.push([vr, vc - 1]);
+    if (vc < 4) candidates.push([vr, vc]);
   }
-  c4Overlay.classList.add("show");
+  var scored = 0;
+  candidates.forEach(function (b) {
+    var bi = boxIdx(b[0], b[1]);
+    if (!DG.boxes[bi] && boxComplete(b[0], b[1])) { DG.boxes[bi] = me; scored++; }
+  });
+  var sr = DG.boxes.filter(function (x) { return x === "red"; }).length;
+  var sy = DG.boxes.filter(function (x) { return x === "blue"; }).length;
+  DG.scores = { red: sr, blue: sy };
+  if (sr + sy >= 16) {
+    DG.over = true;
+    DG.winner = sr > sy ? "red" : (sy > sr ? "blue" : "draw");
+    haptic("win");
+    commitDots(DG.winner === "draw" ? "All 16 boxes filled \u2014 it's a draw, " + sr + " each." : DG.names[DG.winner] + " wins " + Math.max(sr, sy) + "\u2013" + Math.min(sr, sy) + "!");
+    return;
+  }
+  if (scored > 0) {
+    commitDots(DG.names[me] + " closed " + (scored === 1 ? "a box" : scored + " boxes") + "! " + DG.names[me] + " goes again. (" + sr + "\u2013" + sy + ")");
+  } else {
+    DG.turn = dotsOther(me);
+    commitDots(DG.names[me] + " drew a line. " + DG.names[DG.turn] + " to play.");
+  }
 }
-document.getElementById("btn-c4-again").addEventListener("click", function () {
-  c4Overlay.classList.remove("show");
-  var ng = freshC4(CG.names.red, CG.names.yellow);
-  ng.msg = "New game — " + ng.names.red + " starts.";
-  CG = ng; commitC4(ng.msg);
-});
-document.getElementById("btn-c4-menu").addEventListener("click", function () {
-  c4Overlay.classList.remove("show"); leaveGame();
-});
-document.getElementById("btn-c4-leave").addEventListener("click", leaveGame);
 
-/* ---------------- Connect Four lobby actions ---------------- */
-document.getElementById("btn-c4-hotseat").addEventListener("click", function () {
-  mode = "hotseat"; myRole = null; roomCode = null;
-  CG = freshC4(localName === "Player 1" ? "Player 1" : localName, "Player 2");
-  CG.msg = CG.names.red + " starts — tap a column to drop.";
-  enterGameC4("Pass-and-play · one phone");
+/* ---------------- Dots and Boxes win overlay ---------------- */
+function showDotsWin() {
+  var sr = DG.boxes.filter(function (x) { return x === "red"; }).length;
+  var sy = DG.boxes.filter(function (x) { return x === "blue"; }).length;
+  if (DG.winner === "draw") {
+    document.getElementById("dots-win-title").textContent = "It's a draw!";
+    document.getElementById("dots-win-sub").textContent = "All 16 boxes filled \u2014 " + sr + " boxes each.";
+  } else {
+    document.getElementById("dots-win-title").textContent = DG.names[DG.winner] + " wins! \uD83C\uDF89";
+    document.getElementById("dots-win-sub").textContent = DG.names.red + " " + sr + " \u2013 " + sy + " " + DG.names.blue + ". Most boxes wins.";
+  }
+  dotsOverlay.classList.add("show");
+}
+document.getElementById("btn-dots-again").addEventListener("click", function () {
+  dotsOverlay.classList.remove("show");
+  var ng = freshDots(DG.names.red, DG.names.blue);
+  ng.msg = "New game \u2014 " + ng.names.red + " starts.";
+  DG = ng; commitDots(ng.msg);
 });
-document.getElementById("btn-c4-create").addEventListener("click", function () {
-  c4HomeErr.textContent = "";
+document.getElementById("btn-dots-menu").addEventListener("click", function () {
+  dotsOverlay.classList.remove("show"); leaveGame();
+});
+document.getElementById("btn-dots-leave").addEventListener("click", leaveGame);
+
+/* ---------------- Dots and Boxes lobby actions ---------------- */
+document.getElementById("btn-dots-hotseat").addEventListener("click", function () {
+  mode = "hotseat"; myRole = null; roomCode = null;
+  DG = freshDots(localName === "Player 1" ? "Player 1" : localName, "Player 2");
+  DG.msg = DG.names.red + " starts \u2014 tap a line between two dots.";
+  enterGameDots("Pass-and-play \u00B7 one phone");
+});
+document.getElementById("btn-dots-create").addEventListener("click", function () {
+  dotsHomeErr.textContent = "";
   if (!LIVE_READY || !db) {
-    document.getElementById("c4-live-notice").classList.add("show");
-    c4HomeErr.textContent = "Live rooms are being set up — try pass-and-play below for now.";
+    document.getElementById("dots-live-notice").classList.add("show");
+    dotsHomeErr.textContent = "Live rooms are being set up \u2014 try pass-and-play below for now.";
     return;
   }
   var code = genCode();
   roomCode = code; myRole = "red"; mode = "live";
   roomRef = db.ref("rooms/" + code);
-  CG = freshC4(localName, "Waiting…");
-  CG.msg = "Room created — send her the invite and she joins with one tap.";
+  DG = freshDots(localName, "Waiting\u2026");
+  DG.msg = "Room created \u2014 send her the invite and she joins with one tap.";
   roomRef.set({
     createdAt: Date.now(),
-    gameType: "c4",
+    gameType: "dots",
     players: { red: { name: localName } },
-    game: CG
+    game: DG
   }).then(function () {
-    enterGameC4("Room <b>" + code + "</b> · you are Red");
+    enterGameDots("Room <b>" + code + "</b> \u00B7 you are Red");
     watchRoom();
-  }).catch(function () { c4HomeErr.textContent = "Could not create the room. Check your connection and try again."; });
+  }).catch(function () { dotsHomeErr.textContent = "Could not create the room. Check your connection and try again."; });
 });
-document.getElementById("btn-c4-join").addEventListener("click", function () {
-  joinRoom(document.getElementById("c4-join-code").value.trim().toUpperCase());
+document.getElementById("btn-dots-join").addEventListener("click", function () {
+  joinRoom(document.getElementById("dots-join-code").value.trim().toUpperCase());
 });
-document.getElementById("btn-c4-invite").addEventListener("click", function () {
+document.getElementById("btn-dots-invite").addEventListener("click", function () {
   var link = inviteLink();
   if (link) {
     var share = "https://t.me/share/url?url=" + encodeURIComponent(link) +
-                "&text=" + encodeURIComponent("Play Connect Four with me! Tap to join my game:");
+                "&text=" + encodeURIComponent("Play Dots and Boxes with me! Tap to join my game:");
     if (tg && tg.openTelegramLink) tg.openTelegramLink(share);
     else window.open(share, "_blank");
   } else {
-    var note = document.getElementById("c4-invite-note");
-    var text = "Play Connect Four with me! Open the Tiny Games app in Telegram, tap Join and use code " + roomCode + ".";
+    var note = document.getElementById("dots-invite-note");
+    var text = "Play Dots and Boxes with me! Open the Tiny Games app in Telegram, tap Join and use code " + roomCode + ".";
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(function () {
-        if (note) note.textContent = "Invite copied — paste it to her in Telegram and she can join from it.";
+        if (note) note.textContent = "Invite copied \u2014 paste it to her in Telegram and she can join from it.";
       }).catch(function () { if (note) note.textContent = text; });
     } else if (note) note.textContent = text;
   }
@@ -1439,7 +1517,7 @@ document.getElementById("btn-c4-invite").addEventListener("click", function () {
 
 /* ---------------- Boot ---------------- */
 buildBoard();
-buildC4Board();
+renderDots();
 showDie(6);
 syncUI();
 var bootInvite = getInviteCode();
