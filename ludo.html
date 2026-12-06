@@ -255,6 +255,27 @@
     .dots-score.red{ color:#ff9a8a; } .dots-score.blue{ color:#8ecfff; }
   }
 
+  /* ---------- Tic Tac Toe ---------- */
+  #screen-ttt-home, #screen-ttt-game{ display:none; }
+  .ttt-board{
+    display:grid; grid-template-columns:repeat(3, 1fr); gap:9px;
+  }
+  .ttt-cell{
+    aspect-ratio:1/1; border:1.5px solid var(--line); border-radius:14px;
+    background:var(--bg); color:var(--text);
+    font-size:clamp(42px, 15vw, 64px); font-weight:800; line-height:1;
+    display:flex; align-items:center; justify-content:center; padding:0;
+    font-family: Georgia, "Times New Roman", serif;
+  }
+  .ttt-cell.x{ color:var(--red); }
+  .ttt-cell.o{ color:var(--yellow-dark); }
+  @media (prefers-color-scheme: dark){ .ttt-cell.o{ color:var(--yellow); } }
+  .ttt-cell.playable{ cursor:pointer; }
+  .ttt-cell.playable:active{ transform:scale(.97); }
+  .ttt-cell.win-x{ background:var(--red-soft); border-color:var(--red); }
+  .ttt-cell.win-o{ background:var(--yellow-soft); border-color:var(--yellow); }
+  .ttt-cell:disabled{ cursor:default; opacity:1; }
+
   /* ---------- Win overlay ---------- */
   .overlay{
     position:fixed; inset:0; background:rgba(15,12,8,.62); display:none; z-index:50;
@@ -328,7 +349,7 @@
         <span class="game-go">Play</span>
       </button>
 
-      <div class="game-card soon" aria-disabled="true">
+      <button class="game-card" id="card-ttt" type="button">
         <span class="motif" aria-hidden="true">
           <svg viewBox="0 0 60 60">
             <rect x="3" y="3" width="54" height="54" rx="10" fill="#2f6fb4" fill-opacity=".14"/>
@@ -340,10 +361,10 @@
         <span class="game-info">
           <span class="game-name">Tic Tac Toe</span>
           <span class="game-desc">Three in a row wins. Quick rounds — outsmart the other player.</span>
-          <span class="game-meta">2 players</span>
+          <span class="game-meta">2 players · X vs O · Live online · Pass-and-play</span>
         </span>
-        <span class="badge-soon">Coming soon</span>
-      </div>
+        <span class="game-go">Play</span>
+      </button>
 
       <div class="game-card soon" aria-disabled="true">
         <span class="motif" aria-hidden="true">
@@ -518,6 +539,76 @@
       </ul>
     </details>
   </section>
+
+  <!-- ======== TIC TAC TOE LOBBY ======== -->
+  <section id="screen-ttt-home">
+    <button class="back-btn" id="btn-ttt-back-hub" type="button">← All games</button>
+    <div class="hero">
+      <div class="hero-dice"><span class="d-red"></span><span class="d-yel"></span></div>
+      <h1 class="small">Tic Tac Toe</h1>
+      <p>Three in a row wins. Red plays X and goes first — quick rounds, first to a line takes it.</p>
+    </div>
+
+    <div class="card">
+      <h2>Play live together</h2>
+      <p class="sub">Tap Create a room, then send her the invite — she taps it and she's in. You play on your own phones, moves appear on both screens at the same time. No codes to type; the 4-letter code below is only a backup.</p>
+      <button class="btn" id="btn-ttt-create">Create a room</button>
+      <div class="join-label">Got a backup code instead?</div>
+      <div class="join-row">
+        <input id="ttt-join-code" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" />
+        <button class="btn" id="btn-ttt-join">Join</button>
+      </div>
+      <div class="notice" id="ttt-live-notice">Live rooms are being set up right now — the connection details land in a moment. Until then, pass-and-play below works fully.</div>
+      <div class="err" id="ttt-home-err"></div>
+    </div>
+
+    <div class="divider">or</div>
+
+    <div class="card">
+      <h2>Play on this phone</h2>
+      <p class="sub">Both players on one screen — take turns and pass the phone after each move.</p>
+      <button class="btn secondary" id="btn-ttt-hotseat">Start pass-and-play</button>
+    </div>
+  </section>
+
+  <!-- ======== TIC TAC TOE GAME ======== -->
+  <section id="screen-ttt-game">
+    <div class="topbar">
+      <span class="room-chip" id="ttt-room-chip">Pass-and-play</span>
+      <button class="leave-btn" id="btn-ttt-leave">Leave game</button>
+    </div>
+    <div class="players">
+      <div class="pcard" id="ttt-pcard-red">
+        <div class="who"><span class="dot red"></span><span id="ttt-name-red">Player 1</span></div>
+        <div class="meta" id="ttt-meta-red">Plays X · 0 wins</div>
+      </div>
+      <div class="pcard" id="ttt-pcard-yellow">
+        <div class="who"><span class="dot yellow"></span><span id="ttt-name-yellow">Player 2</span></div>
+        <div class="meta" id="ttt-meta-yellow">Plays O · 0 wins</div>
+      </div>
+    </div>
+    <div class="banner" id="ttt-banner">Setting up…</div>
+    <div class="invite" id="ttt-invite-panel">
+      <div class="invite-title">Your room is ready</div>
+      <p>Send her the invite — one tap and she's in the game. No code to type.</p>
+      <button class="btn" id="btn-ttt-invite">Send invite</button>
+      <div class="invite-code">Backup code<b id="ttt-invite-code">····</b></div>
+      <div class="invite-note" id="ttt-invite-note"></div>
+    </div>
+    <div class="board-frame">
+      <div class="ttt-board" id="ttt-board"></div>
+    </div>
+    <div class="log" id="ttt-log"></div>
+    <details class="rules">
+      <summary>How it works</summary>
+      <ul>
+        <li>Red is X and plays first, Yellow is O. Tap an empty square to place your mark.</li>
+        <li>First to get three of their marks in a row — across, down, or diagonal — wins the round.</li>
+        <li>If all nine squares fill with no line, the round is a draw.</li>
+        <li>Wins are tallied across rounds — tap Play again to start the next one.</li>
+      </ul>
+    </details>
+  </section>
 </div>
 
 <div class="overlay" id="win-overlay">
@@ -527,6 +618,16 @@
     <p id="win-sub">All four tokens are home.</p>
     <button class="btn" id="btn-again">Play again</button>
     <button class="btn secondary" id="btn-menu">Back to menu</button>
+  </div>
+</div>
+
+<div class="overlay" id="win-overlay-ttt">
+  <div class="win-card">
+    <div class="trophy">🏆</div>
+    <h2 id="ttt-win-title">X wins!</h2>
+    <p id="ttt-win-sub">Three in a row.</p>
+    <button class="btn" id="btn-ttt-again">Play again</button>
+    <button class="btn secondary" id="btn-ttt-menu">Back to menu</button>
   </div>
 </div>
 
@@ -995,16 +1096,21 @@ var homeEl = document.getElementById("screen-home");
 var gameEl = document.getElementById("screen-game");
 var dotsHomeEl = document.getElementById("screen-dots-home");
 var dotsGameEl = document.getElementById("screen-dots-game");
+var tttHomeEl = document.getElementById("screen-ttt-home");
+var tttGameEl = document.getElementById("screen-ttt-game");
 function hideScreens() {
-  [hubEl, homeEl, gameEl, dotsHomeEl, dotsGameEl].forEach(function (el) { el.style.display = "none"; });
+  [hubEl, homeEl, gameEl, dotsHomeEl, dotsGameEl, tttHomeEl, tttGameEl].forEach(function (el) { el.style.display = "none"; });
 }
 function showHub() { hideScreens(); hubEl.style.display = "block"; window.scrollTo(0, 0); }
 function showLobby() { hideScreens(); homeEl.style.display = "block"; window.scrollTo(0, 0); }
 function showDotsLobby() { hideScreens(); dotsHomeEl.style.display = "block"; window.scrollTo(0, 0); }
+function showTttLobby() { hideScreens(); tttHomeEl.style.display = "block"; window.scrollTo(0, 0); }
 document.getElementById("card-ludo").addEventListener("click", showLobby);
 document.getElementById("card-dots").addEventListener("click", showDotsLobby);
+document.getElementById("card-ttt").addEventListener("click", showTttLobby);
 document.getElementById("btn-back-hub").addEventListener("click", showHub);
 document.getElementById("btn-dots-back-hub").addEventListener("click", showHub);
+document.getElementById("btn-ttt-back-hub").addEventListener("click", showHub);
 var homeErr = document.getElementById("home-err");
 document.getElementById("hello").innerHTML =
   tg ? "Signed in as <strong></strong> — your name shows on your side of the board." : "";
@@ -1012,6 +1118,7 @@ if (tg) document.querySelector("#hello strong").textContent = localName;
 if (!LIVE_READY) {
   document.getElementById("live-notice").classList.add("show");
   document.getElementById("dots-live-notice").classList.add("show");
+  document.getElementById("ttt-live-notice").classList.add("show");
 }
 
 function enterGame(chipText) {
@@ -1026,12 +1133,19 @@ function enterGameDots(chipText) {
   window.scrollTo(0, 0);
   syncDotsUI();
 }
+function enterGameTtt(chipText) {
+  document.getElementById("ttt-room-chip").innerHTML = chipText;
+  hideScreens(); tttGameEl.style.display = "block";
+  window.scrollTo(0, 0);
+  syncTttUI();
+}
 function leaveGame() {
   if (roomRef) { try { roomRef.off(); } catch (e) {} roomRef = null; }
   roomCode = null; myRole = null;
   showHub();
   overlay.classList.remove("show");
   document.getElementById("win-overlay-dots").classList.remove("show");
+  document.getElementById("win-overlay-ttt").classList.remove("show");
 }
 document.getElementById("btn-leave").addEventListener("click", leaveGame);
 document.getElementById("btn-hotseat").addEventListener("click", function () {
@@ -1055,6 +1169,20 @@ function watchRoom() {
   roomRef.on("value", function (snap) {
     var room = snap.val();
     if (!room) return;
+    if (room.gameType === "ttt") {
+      if (room.game) {
+        var wasOverT = !!TG.over;
+        TG = normTtt(room.game);
+        if (TG.over && !wasOverT) haptic("win");
+      }
+      if (room.players) {
+        if (room.players.red && room.players.red.name) TG.names.red = room.players.red.name;
+        if (room.players.yellow && room.players.yellow.name) TG.names.yellow = room.players.yellow.name;
+        else if (!room.players.yellow) TG.names.yellow = "Waiting…";
+      }
+      syncTttUI();
+      return;
+    }
     if (room.gameType === "dots") {
       if (room.game) {
         var wasOverD = !!DG.over;
@@ -1107,15 +1235,18 @@ document.getElementById("btn-create").addEventListener("click", function () {
   }).catch(function () { homeErr.textContent = "Could not create the room. Check your connection and try again."; });
 });
 var dotsHomeErr = document.getElementById("dots-home-err");
+var tttHomeErr = document.getElementById("ttt-home-err");
 function setJoinErr(t) {
   homeErr.textContent = t;
   if (dotsHomeErr) dotsHomeErr.textContent = t;
+  if (tttHomeErr) tttHomeErr.textContent = t;
 }
 function joinRoom(code) {
   setJoinErr("");
   if (!LIVE_READY || !db) {
     document.getElementById("live-notice").classList.add("show");
     document.getElementById("dots-live-notice").classList.add("show");
+    document.getElementById("ttt-live-notice").classList.add("show");
     setJoinErr("Live rooms are being set up — try pass-and-play for now.");
     return;
   }
@@ -1124,12 +1255,17 @@ function joinRoom(code) {
   ref.once("value").then(function (snap) {
     var room = snap.val();
     if (!room) { setJoinErr("No room with code " + code + " — check the code and try again."); return; }
-    /* the room itself says which game it is — Ludo and Dots rooms never mix */
+    /* the room itself says which game it is — Ludo, Dots and Tic Tac Toe rooms never mix */
     var isDots = room.gameType === "dots";
+    var isTtt = room.gameType === "ttt";
     function enter(role) {
       roomCode = code; myRole = role; mode = "live"; roomRef = ref;
       var chip = "Room <b>" + code + "</b> · you are " + (role === "red" ? "Red" : (isDots ? "Blue" : "Yellow"));
-      if (isDots) {
+      if (isTtt) {
+        chip = "Room <b>" + code + "</b> · you are " + (role === "red" ? "X (Red)" : "O (Yellow)");
+        if (room.game) TG = normTtt(room.game);
+        enterGameTtt(chip);
+      } else if (isDots) {
         if (room.game) DG = normDots(room.game);
         enterGameDots(chip);
       } else {
@@ -1510,6 +1646,229 @@ document.getElementById("btn-dots-invite").addEventListener("click", function ()
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(function () {
         if (note) note.textContent = "Invite copied \u2014 paste it to her in Telegram and she can join from it.";
+      }).catch(function () { if (note) note.textContent = text; });
+    } else if (note) note.textContent = text;
+  }
+});
+
+/* =====================================================================
+   TIC TAC TOE — 3x3 grid. Red is X and plays first, Yellow is O.
+   board: 9 cells ("", "red", "yellow"). Wins tally across rounds.
+   Same room plumbing as Ludo: /rooms/<CODE>, gameType "ttt".
+   ===================================================================== */
+var TTT_LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function freshTtt(nameRed, nameYellow) {
+  return {
+    names: { red: nameRed, yellow: nameYellow },
+    board: ["","","","","","","","",""],
+    turn: "red",
+    winner: "",
+    winLine: [],
+    over: false,
+    draw: false,
+    scores: { red: 0, yellow: 0 },
+    msg: ""
+  };
+}
+var TG = freshTtt(localName, "Player 2");
+function normTtt(g) {
+  var out = freshTtt("Player 1", "Player 2");
+  if (!g) return out;
+  if (g.names) { out.names.red = g.names.red || out.names.red; out.names.yellow = g.names.yellow || out.names.yellow; }
+  if (g.board) for (var i = 0; i < 9; i++) out.board[i] = g.board[i] || "";
+  out.turn = g.turn || "red";
+  out.winner = g.winner || "";
+  if (g.winLine) for (var j = 0; j < g.winLine.length && j < 3; j++) out.winLine.push(g.winLine[j]);
+  out.over = !!g.over;
+  out.draw = !!g.draw;
+  if (g.scores) { out.scores.red = g.scores.red || 0; out.scores.yellow = g.scores.yellow || 0; }
+  out.msg = g.msg || "";
+  return out;
+}
+function tttOther(pl) { return pl === "red" ? "yellow" : "red"; }
+function tttMark(pl) { return pl === "red" ? "X" : "O"; }
+function tttRoomReady() {
+  return !!(TG.names.red && TG.names.yellow && TG.names.yellow !== "Waiting…");
+}
+function tttCanPlay() {
+  if (TG.over) return false;
+  if (mode === "live") {
+    if (!tttRoomReady()) return false;
+    return myRole === TG.turn;
+  }
+  return true;
+}
+function tttWinLineFor(pl) {
+  for (var i = 0; i < TTT_LINES.length; i++) {
+    var L = TTT_LINES[i];
+    if (TG.board[L[0]] === pl && TG.board[L[1]] === pl && TG.board[L[2]] === pl) return L;
+  }
+  return null;
+}
+
+/* ---------------- Tic Tac Toe board ---------------- */
+var tttBoardEl = document.getElementById("ttt-board");
+function renderTtt() {
+  tttBoardEl.innerHTML = "";
+  var can = tttCanPlay();
+  for (var i = 0; i < 9; i++) {
+    (function (idx) {
+      var cell = document.createElement("button");
+      cell.type = "button";
+      var owner = TG.board[idx];
+      var inWin = TG.winLine.indexOf(idx) !== -1;
+      cell.className = "ttt-cell" +
+        (owner === "red" ? " x" : owner === "yellow" ? " o" : "") +
+        (inWin && owner ? " win-" + (owner === "red" ? "x" : "o") : "") +
+        (!owner && can ? " playable" : "");
+      cell.textContent = owner ? tttMark(owner) : "";
+      cell.setAttribute("aria-label", "Square " + (idx + 1) + (owner ? ", " + tttMark(owner) : ", empty"));
+      if (owner || !can) cell.disabled = true;
+      else cell.addEventListener("click", function () { doTttMove(idx); });
+      tttBoardEl.appendChild(cell);
+    })(i);
+  }
+}
+
+/* ---------------- Tic Tac Toe UI sync ---------------- */
+var tttBannerEl = document.getElementById("ttt-banner");
+var tttLogEl = document.getElementById("ttt-log");
+var tttOverlay = document.getElementById("win-overlay-ttt");
+function syncTttUI() {
+  document.getElementById("ttt-name-red").textContent = TG.names.red || "Player 1";
+  document.getElementById("ttt-name-yellow").textContent = TG.names.yellow || "Player 2";
+  document.getElementById("ttt-meta-red").textContent =
+    "Plays X · " + TG.scores.red + (TG.scores.red === 1 ? " win" : " wins");
+  document.getElementById("ttt-meta-yellow").textContent =
+    "Plays O · " + TG.scores.yellow + (TG.scores.yellow === 1 ? " win" : " wins");
+  ["red", "yellow"].forEach(function (pl) {
+    var card = document.getElementById("ttt-pcard-" + pl);
+    card.className = "pcard" + (TG.turn === pl && !TG.over ? " turn-" + pl : " dim");
+  });
+  tttBannerEl.className = "banner " + (TG.over ? "" : TG.turn);
+  if (mode === "live" && !tttRoomReady()) {
+    tttBannerEl.textContent = myRole === "red"
+      ? "Waiting for her to join — send the invite below."
+      : "Joining the room…";
+  } else if (TG.over) {
+    tttBannerEl.textContent = TG.draw
+      ? "It's a draw — no line this round."
+      : "🏆 " + TG.names[TG.winner] + " (" + tttMark(TG.winner) + ") wins the round!";
+  } else if (!tttCanPlay()) {
+    tttBannerEl.textContent = TG.names[TG.turn] + " (" + tttMark(TG.turn) + ") is playing…";
+  } else {
+    tttBannerEl.textContent = (mode === "hotseat" ? TG.names[TG.turn] + " — " : "") +
+      "your turn. Tap a square for " + tttMark(TG.turn) + ".";
+  }
+  var invitePanel = document.getElementById("ttt-invite-panel");
+  var showInvite = mode === "live" && myRole === "red" && !tttRoomReady() && !TG.over;
+  invitePanel.classList.toggle("show", !!showInvite);
+  if (showInvite) document.getElementById("ttt-invite-code").textContent = roomCode || "····";
+  tttLogEl.textContent = TG.msg || "";
+  renderTtt();
+  if (TG.over) showTttWin();
+}
+function commitTtt(extraMsg) {
+  if (extraMsg) TG.msg = extraMsg;
+  if (mode === "live" && roomRef) {
+    roomRef.child("game").set(TG).catch(function () {});
+  }
+  syncTttUI();
+}
+function doTttMove(idx) {
+  if (!tttCanPlay() || TG.board[idx]) return;
+  var me = TG.turn;
+  TG.board[idx] = me;
+  haptic("move");
+  var line = tttWinLineFor(me);
+  if (line) {
+    TG.winner = me; TG.winLine = line; TG.over = true;
+    TG.scores[me] += 1;
+    haptic("win");
+    commitTtt(TG.names[me] + " got three " + tttMark(me) + "s in a row!");
+    return;
+  }
+  if (TG.board.every(function (c) { return !!c; })) {
+    TG.over = true; TG.draw = true;
+    commitTtt("All squares filled — it's a draw.");
+    return;
+  }
+  TG.turn = tttOther(me);
+  commitTtt(TG.names[me] + " played " + tttMark(me) + ". " + TG.names[TG.turn] + " to play.");
+}
+
+/* ---------------- Tic Tac Toe win overlay ---------------- */
+function showTttWin() {
+  if (TG.draw) {
+    document.getElementById("ttt-win-title").textContent = "It's a draw!";
+    document.getElementById("ttt-win-sub").textContent = "No line this round. Score stays " +
+      TG.scores.red + "–" + TG.scores.yellow + ".";
+  } else {
+    document.getElementById("ttt-win-title").textContent = TG.names[TG.winner] + " wins! 🎉";
+    document.getElementById("ttt-win-sub").textContent = "Three " + tttMark(TG.winner) +
+      "s in a row. Score: " + TG.names.red + " " + TG.scores.red + " – " +
+      TG.scores.yellow + " " + TG.names.yellow + ".";
+  }
+  tttOverlay.classList.add("show");
+}
+document.getElementById("btn-ttt-again").addEventListener("click", function () {
+  tttOverlay.classList.remove("show");
+  var ng = freshTtt(TG.names.red, TG.names.yellow);
+  ng.scores = { red: TG.scores.red, yellow: TG.scores.yellow };
+  ng.msg = "New round — " + ng.names.red + " (X) starts.";
+  TG = ng; commitTtt(ng.msg);
+});
+document.getElementById("btn-ttt-menu").addEventListener("click", function () {
+  tttOverlay.classList.remove("show"); leaveGame();
+});
+document.getElementById("btn-ttt-leave").addEventListener("click", leaveGame);
+
+/* ---------------- Tic Tac Toe lobby actions ---------------- */
+var tttHomeErrEl = document.getElementById("ttt-home-err");
+document.getElementById("btn-ttt-hotseat").addEventListener("click", function () {
+  mode = "hotseat"; myRole = null; roomCode = null;
+  TG = freshTtt(localName === "Player 1" ? "Player 1" : localName, "Player 2");
+  TG.msg = TG.names.red + " starts — X goes first.";
+  enterGameTtt("Pass-and-play · one phone");
+});
+document.getElementById("btn-ttt-create").addEventListener("click", function () {
+  tttHomeErrEl.textContent = "";
+  if (!LIVE_READY || !db) {
+    document.getElementById("ttt-live-notice").classList.add("show");
+    tttHomeErrEl.textContent = "Live rooms are being set up — try pass-and-play below for now.";
+    return;
+  }
+  var code = genCode();
+  roomCode = code; myRole = "red"; mode = "live";
+  roomRef = db.ref("rooms/" + code);
+  TG = freshTtt(localName, "Waiting…");
+  TG.msg = "Room created — send her the invite and she joins with one tap.";
+  roomRef.set({
+    createdAt: Date.now(),
+    gameType: "ttt",
+    players: { red: { name: localName } },
+    game: TG
+  }).then(function () {
+    enterGameTtt("Room <b>" + code + "</b> · you are X (Red)");
+    watchRoom();
+  }).catch(function () { tttHomeErrEl.textContent = "Could not create the room. Check your connection and try again."; });
+});
+document.getElementById("btn-ttt-join").addEventListener("click", function () {
+  joinRoom(document.getElementById("ttt-join-code").value.trim().toUpperCase());
+});
+document.getElementById("btn-ttt-invite").addEventListener("click", function () {
+  var link = inviteLink();
+  if (link) {
+    var share = "https://t.me/share/url?url=" + encodeURIComponent(link) +
+                "&text=" + encodeURIComponent("Play Tic Tac Toe with me! Tap to join my game:");
+    if (tg && tg.openTelegramLink) tg.openTelegramLink(share);
+    else window.open(share, "_blank");
+  } else {
+    var note = document.getElementById("ttt-invite-note");
+    var text = "Play Tic Tac Toe with me! Open the Tiny Games app in Telegram, tap Join and use code " + roomCode + ".";
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        if (note) note.textContent = "Invite copied — paste it to her in Telegram and she can join from it.";
       }).catch(function () { if (note) note.textContent = text; });
     } else if (note) note.textContent = text;
   }
