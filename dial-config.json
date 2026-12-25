@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "announcement": {
+    "id": "",
+    "title": "",
+    "message": "",
+    "url": ""
+  },
+  "features": {
+    "presetColors": true,
+    "watchFinish": true,
+    "caseShape": true,
+    "timer": true
+  },
+  "defaults": {
+    "glass": true,
+    "shadow": true,
+    "strap": true,
+    "brand": true
+  },
+  "presetColorsExtra": [
+    { "name": "Sunset", "colors": ["#FF6B35", "#F7C59F", "#2E4057"] },
+    { "name": "Ocean", "colors": ["#0B3954", "#BFD7EA", "#087E8B"] }
+  ],
+  "minVersionCode": 0,
+  "forceUpdateMessage": ""
+}
